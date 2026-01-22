@@ -1,69 +1,90 @@
-# Hackathon Starter
+# Hack to the Future - MCIT Hackathon 2026
 
-Ready-to-deploy Next.js starter for MCIT Hackathon 2026.
+**Live Site:** https://hack-to-the-future-khaki.vercel.app/
+**Repository:** https://github.com/isodeesomlerty/hack-to-the-future
 
-## Quick Start
+## Getting Started
 
-### 1. Clone and install
-
+### Setup
 ```bash
-git clone <your-repo-url>
-cd hackathon-starter
+git clone https://github.com/isodeesomlerty/hack-to-the-future.git
+cd hack-to-the-future
 npm install
-```
-
-### 2. Run locally
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to see it working.
-
-### 3. Deploy to Vercel
-
-**First time setup:**
-1. Go to [vercel.com](https://vercel.com) and sign in with GitHub
-2. Click "Add New Project"
-3. Import this repository
-4. Click "Deploy" (no configuration needed)
-
-**After that:** Every push to `main` auto-deploys.
-
-## Before Pushing Code
-
-Always run:
-
-```bash
-npm run build
-```
-
-This catches TypeScript and build errors before they break the deployment.
+Visit [http://localhost:3000](http://localhost:3000) to see the application running.
 
 ## Project Structure
 
 ```
 src/
-├── app/           # Pages and routes
-├── components/    # React components
-├── lib/           # Utilities and helpers
-└── types/         # TypeScript types
+├── app/           # Pages and routing
+├── components/    # Reusable React components
+├── lib/           # Utility functions and helpers
+└── types/         # TypeScript type definitions
 ```
 
-See `CLAUDE.md` for detailed conventions and AI assistant context.
+**Note:** Refer to `CLAUDE.md` for detailed conventions and AI assistant context.
 
-## Adding Features
+## Development Workflow
 
-**New page:** Create `src/app/your-route/page.tsx`
+### Before Starting Work
+```bash
+git pull  # Get latest changes
+```
 
-**New component:** Add to `src/components/`
+### Before Pushing Changes
+```bash
+npm run build  # Verify no build errors
+git add .
+git commit -m "Descriptive message"
+git push
+```
 
-**Environment variables:** Create `.env.local` (see `.env.example`)
+The site auto-deploys to Vercel upon push to main. Check deployment status at [Vercel Dashboard](https://vercel.com).
 
-## Team Workflow
+## Creating Features
 
-1. Pull latest: `git pull`
-2. Work on your feature
-3. Test build: `npm run build`
-4. Commit and push
-5. Check Vercel dashboard for deploy status
+- **New Page:** Create `src/app/[route-name]/page.tsx`
+- **New Component:** Add to `src/components/`
+- **API Route:** Create `src/app/api/[endpoint]/route.ts`
+- **Environment Variables:** Add to `.env.local` (never commit this file)
+
+## Team Guidelines
+
+### Coordination
+- Claim features/pages in team chat before starting
+- Work on separate routes to minimize conflicts
+- Communicate before modifying shared files (`layout.tsx`, `globals.css`, `lib/`)
+- Pull frequently to stay synchronized
+
+### Critical Rules
+1. **Always run `npm run build` before pushing** - broken builds break deployment
+2. **Never commit `.env.local` or secrets**
+3. **If deployment fails, address immediately**
+
+### Working with AI Assistants
+- Reference `CLAUDE.md` for project context
+- Be specific with requirements
+- Ask AI to explain unfamiliar code
+- Request AI to check for potential issues
+
+## Quick Reference
+
+```bash
+npm run dev    # Start development server
+npm run build  # Build and type-check (run before pushing)
+npm run lint   # Check code quality
+```
+
+## Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| "Cannot find module" | Missing import statement |
+| Type errors | Ask AI to fix TypeScript types |
+| Build fails locally | Fix errors before pushing |
+| Merge conflicts | Coordinate with team member |
+
+For additional help, consult team chat with error messages and attempted solutions.

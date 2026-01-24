@@ -42,6 +42,20 @@ export const ASSETS = {
   },
 } as const;
 
+// Sound effects configuration
+// Place WAV files in public/sounds/ with these exact names
+export const SOUNDS = {
+  correct: "/sounds/correct.wav",
+  wrong: "/sounds/wrong.wav",
+  levelUp: "/sounds/level-up.wav",
+  gameOver: "/sounds/game-over.wav",
+} as const;
+
+// Background music
+export const MUSIC_PATH = "/sounds/background.mp3";
+
+export type SoundName = keyof typeof SOUNDS;
+
 // Game constants - adjust based on sprite sizes
 export const GAME_CONFIG: {
   playerSpeed: number;

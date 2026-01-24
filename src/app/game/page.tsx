@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Player, FallingObject, GameBackground, Lives, PersonCard, Explosion, ExplosionVariant } from "@/components/game";
 import { ASSETS, GAME_CONFIG } from "@/lib/assets";
+import { initSounds, playSound, startMusic, stopMusic } from "@/lib/sounds";
 import { getRandomPerson, getRandomDecoyFact } from "@/lib/gameData";
 import { Person, Fact, ColoredFact, FallingBlockData, FactColor, FACT_COLORS } from "@/types";
 
@@ -82,9 +83,20 @@ export default function GamePage() {
     blocksRef.current = blocks;
   }, [blocks]);
 
-  // Initialize first person
+  // Initialize first person and sounds
   useEffect(() => {
+    initSounds();
     loadNewPerson();
+
+    // Start background music after a short delay (allows sounds to preload)
+    const musicTimer = setTimeout(() => {
+      startMusic();
+    }, 500);
+
+    return () => {
+      clearTimeout(musicTimer);
+      stopMusic();
+    };
   }, []);
 
   // Load a new person with their facts (colors assigned)
@@ -292,6 +304,7 @@ export default function GamePage() {
             scoreChange += Math.floor(GAME_CONFIG.pointsPerCatch * 1.5);
             caughtFacts.push({ fact: { ...block.fact, color: block.color }, matchResult });
             explosionsToCreate.push({ x: block.x, y: newY, color: block.color, variant: "confetti" });
+            playSound("correct");
           } else if (matchResult === "partial") {
             // Correct fact, wrong color = 1.0x points + simple effect
             scoreChange += GAME_CONFIG.pointsPerCatch;
@@ -304,6 +317,7 @@ export default function GamePage() {
           } else {
             // Wrong fact (decoy) = lose a life
             lostLife = true;
+            playSound("wrong");
           }
           continue;
         }
@@ -329,6 +343,7 @@ export default function GamePage() {
           );
 
           if (newRemaining.length === 0) {
+            playSound("levelUp");
             setTimeout(() => {
               loadNewPerson(currentPerson?.id);
             }, 500);
@@ -344,6 +359,8 @@ export default function GamePage() {
         setLives((prev) => {
           const newLives = prev - 1;
           if (newLives <= 0) {
+            playSound("gameOver");
+            stopMusic();
             setGameOver(true);
           }
           return Math.max(0, newLives);
@@ -367,6 +384,7 @@ export default function GamePage() {
     setPaused(false);
     setPlayerX(gameWidth.current / 2 - playerWidth / 2);
     loadNewPerson();
+    startMusic();
   };
 
   const quitGame = () => {

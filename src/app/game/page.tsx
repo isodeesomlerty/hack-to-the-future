@@ -314,6 +314,7 @@ export default function GamePage() {
               caughtFacts.push({ fact: correctFact, matchResult });
             }
             explosionsToCreate.push({ x: block.x, y: newY, color: block.color, variant: "simple" });
+            playSound("correct");
           } else {
             // Wrong fact (decoy) = lose a life
             lostLife = true;

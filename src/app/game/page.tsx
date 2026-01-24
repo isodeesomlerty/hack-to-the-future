@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Player, FallingObject, GameBackground, Lives, PersonCard, Explosion, ExplosionVariant } from "@/components/game";
 import { ASSETS, GAME_CONFIG } from "@/lib/assets";
 import { getRandomPerson, getRandomDecoyFact } from "@/lib/gameData";
-import { Person, Fact, ColoredFact, FallingBlockData, FactColor, FACT_COLORS } from "@/types";
+import { Person, Fact, ColoredFact, FallingBlockData, FactColor, FACT_COLORS, Projectile, PlayerState } from "@/types";
 
 // Explosion effect data
 interface ExplosionData {
@@ -39,6 +39,7 @@ export default function GamePage() {
   // Game objects
   const [blocks, setBlocks] = useState<FallingBlockData[]>([]);
   const [explosions, setExplosions] = useState<ExplosionData[]>([]);
+  const [projectiles, setProjectiles] = useState<Projectile[]>([]); // NEW STATE
 
   // Score and lives
   const [score, setScore] = useState(0);
@@ -60,6 +61,7 @@ export default function GamePage() {
   const nextBlockId = useRef(0);
   const nextExplosionId = useRef(0);
   const playerXRef = useRef(0);
+  const projectilesRef = useRef<Projectile[]>([]); // NEW REF
   const remainingFactsRef = useRef<ColoredFact[]>([]);
   const blocksRef = useRef<FallingBlockData[]>([]);
 
@@ -73,6 +75,10 @@ export default function GamePage() {
   useEffect(() => {
     playerXRef.current = playerX;
   }, [playerX]);
+
+  useEffect(() => {
+    projectilesRef.current = projectiles;
+  }, [projectiles]);
 
   useEffect(() => {
     remainingFactsRef.current = remainingFacts;
@@ -110,6 +116,29 @@ export default function GamePage() {
   const removeExplosion = useCallback((id: number) => {
     setExplosions((prev) => prev.filter((e) => e.id !== id));
   }, []);
+
+  // NEW: Fire projectile function (Task 2.3)
+  const fireProjectile = useCallback(() => {
+    if (gameOver || paused || gameWidth.current === 0) return;
+
+    // Assumption: Using constants for projectile properties if GAME_CONFIG is incomplete (Deviation Rule 2)
+    const PROJ_SPEED = 10; 
+    const PROJ_W = 8;
+    const PROJ_H = 16;
+
+    const newProjectile: Projectile = {
+      id: \`proj-\${Date.now()}-\${Math.random()}\`,
+      x: playerXRef.current + playerWidth / 2 - PROJ_W / 2, // Center on player X
+      y: gameHeight.current - playerHeight - 16 - PROJ_H, // Spawn just above player (using existing playerY offset logic)
+      vx: 0, // Vertical only
+      vy: PROJ_SPEED, // Upward velocity
+      width: PROJ_W,
+      height: PROJ_H,
+    };
+    
+    setProjectiles((prev) => [...prev, newProjectile]);
+  }, [gameOver, paused, playerWidth, playerHeight]);
+
 
   // Track game container size and center player initially
   useEffect(() => {
@@ -177,7 +206,7 @@ export default function GamePage() {
     return () => clearInterval(intervalId);
   }, [gameOver, paused, currentPerson, blockWidth, blockHeight]);
 
-  // Check collision between player and block
+  // Check collision between player and block (Player vs Block for life loss)
   const checkCollision = useCallback(
     (block: FallingBlockData, currentPlayerX: number, playerY: number) => {
       return (
@@ -189,6 +218,20 @@ export default function GamePage() {
     },
     [playerWidth, playerHeight, blockWidth, blockHeight]
   );
+  
+  // NEW: Projectile vs Block collision check helper (Task 2.6)
+  const checkProjectileBlockCollision = useCallback(
+    (proj: Projectile, block: FallingBlockData) => {
+        return (
+            proj.x < block.x + blockWidth &&
+            proj.x + proj.width > block.x &&
+            proj.y < block.y + blockHeight &&
+            proj.y + proj.height > block.y
+        );
+    },
+    [blockWidth, blockHeight]
+  );
+
 
   // Check match result for a block
   // Returns: "perfect" (fact+color), "partial" (fact only), "wrong" (decoy)
@@ -220,9 +263,19 @@ export default function GamePage() {
         return;
       }
 
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "a" || e.key === "d") {
+      const key = e.key.toLowerCase();
+      
+      if (key === "arrowleft" || key === "arrowright" || key === "a" || key === "d") {
         e.preventDefault();
-        keysPressed.current.add(e.key.toLowerCase());
+        keysPressed.current.add(key);
+      } 
+      
+      // NEW: Handle shooting input (ArrowUp or Space) (Task 2.3)
+      if (key === "arrowup" || key === " ") {
+        e.preventDefault();
+        if (!gameOver && !paused) {
+            fireProjectile();
+        }
       }
     };
 
@@ -236,16 +289,79 @@ export default function GamePage() {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [gameOver]);
+  }, [gameOver, paused, fireProjectile]);
 
-  // Game loop using requestAnimationFrame
+  // Game loop using requestAnimationFrame (MODIFIED)
   useEffect(() => {
     if (gameOver || paused) return;
 
     let animationId: number;
 
     const gameLoop = () => {
-      // Update player position
+      
+      // 1. Process Projectiles (NEW LOGIC - Must run before player movement to affect block state for player collision)
+      const prevProjectiles = projectilesRef.current;
+      const remainingProjectiles: Projectile[] = [];
+      const hitBlocksIds: number[] = []; // IDs of blocks destroyed by projectiles
+      let scoreChangeFromShots = 0;
+      let explosionsToCreate: { x: number; y: number; color: FactColor; variant: ExplosionVariant }[] = [];
+      
+      for (const proj of prevProjectiles) {
+          const newY = proj.y - proj.vy; // VY is upward speed, so we subtract
+          
+          // Cleanup: Remove projectiles that move off the top screen (Y < 0)
+          if (newY < -proj.height) { 
+              continue; 
+          }
+          
+          const updatedProj = { ...proj, y: newY };
+          let projectileHit = false;
+
+          // Collision with Blocks (Task 2.6)
+          for (const block of blocksRef.current) {
+              if (hitBlocksIds.includes(block.id)) continue; // Already destroyed by a prior projectile this frame
+              
+              if (checkProjectileBlockCollision(updatedProj, block)) {
+                  // Collision detected! Projectile is destroyed
+                  projectileHit = true;
+                  hitBlocksIds.push(block.id);
+                  
+                  // Handle scoring/effects based on what block was hit
+                  const matchResult = getMatchResult(block);
+
+                  if (matchResult === "perfect") {
+                    scoreChangeFromShots += Math.floor(GAME_CONFIG.pointsPerCatch * 1.5);
+                    explosionsToCreate.push({ x: block.x, y: block.y, color: block.color, variant: "confetti" });
+                  } else if (matchResult === "partial") {
+                    scoreChangeFromShots += GAME_CONFIG.pointsPerCatch;
+                    explosionsToCreate.push({ x: block.x, y: block.y, color: block.color, variant: "simple" });
+                  } 
+                  
+                  break; // A projectile only destroys one block per frame
+              }
+          }
+          
+          if (!projectileHit) {
+              remainingProjectiles.push(updatedProj);
+          }
+      }
+      
+      // Apply projectile state updates
+      if (scoreChangeFromShots !== 0) {
+          setScore((prev) => prev + scoreChangeFromShots);
+      }
+      if (explosionsToCreate.length > 0) {
+          explosionsToCreate.forEach((e) => createExplosion(e.x, e.y, e.color, e.variant));
+      }
+      
+      // Filter blocks destroyed by projectiles
+      setBlocks(prevBlocks => prevBlocks.filter(block => !hitBlocksIds.includes(block.id)));
+      
+      // Update projectile state (Task 2.5 cleanup)
+      setProjectiles(remainingProjectiles);
+
+
+      // 2. Update player position (Original Line 249)
       setPlayerX((prevX) => {
         let newX = prevX;
 
@@ -266,44 +382,34 @@ export default function GamePage() {
         return newX;
       });
 
-      // Process blocks using refs (no side effects in state updater)
+      // 3. Process existing Block movement and Player collision (Original Logic)
       const playerY = gameHeight.current - playerHeight - 16;
       const currentPlayerX = playerXRef.current;
       const prevBlocks = blocksRef.current;
       const remainingBlocks: FallingBlockData[] = [];
       const caughtFacts: { fact: ColoredFact; matchResult: MatchResult }[] = [];
-      const explosionsToCreate: { x: number; y: number; color: FactColor; variant: ExplosionVariant }[] = [];
-      let scoreChange = 0;
       let lostLife = false;
 
       for (const block of prevBlocks) {
+        // Skip block if it was destroyed by a projectile this frame
+        if (hitBlocksIds.includes(block.id)) continue; 
+        
         const newY = block.y + GAME_CONFIG.objectFallSpeed;
 
         if (newY > gameHeight.current) {
-          continue;
+          continue; // Off screen, below player line
         }
 
         const updatedBlock = { ...block, y: newY };
         if (checkCollision(updatedBlock, currentPlayerX, playerY)) {
           const matchResult = getMatchResult(block);
 
-          if (matchResult === "perfect") {
-            // Both fact and color correct = 1.5x points + confetti
-            scoreChange += Math.floor(GAME_CONFIG.pointsPerCatch * 1.5);
-            caughtFacts.push({ fact: { ...block.fact, color: block.color }, matchResult });
-            explosionsToCreate.push({ x: block.x, y: newY, color: block.color, variant: "confetti" });
-          } else if (matchResult === "partial") {
-            // Correct fact, wrong color = 1.0x points + simple effect
-            scoreChange += GAME_CONFIG.pointsPerCatch;
-            // Find the correct color for this fact to mark it as caught
-            const correctFact = remainingFactsRef.current.find((f) => f.id === block.fact.id);
-            if (correctFact) {
-              caughtFacts.push({ fact: correctFact, matchResult });
-            }
-            explosionsToCreate.push({ x: block.x, y: newY, color: block.color, variant: "simple" });
+          if (matchResult === "wrong") {
+             // Wrong fact (decoy) = lose a life
+             lostLife = true;
           } else {
-            // Wrong fact (decoy) = lose a life
-            lostLife = true;
+             // Correct fact, but player caught it before projectile (should be rare/unintended)
+             caughtFacts.push({ fact: { ...block.fact, color: block.color }, matchResult });
           }
           continue;
         }
@@ -311,17 +417,20 @@ export default function GamePage() {
         remainingBlocks.push(updatedBlock);
       }
 
-      // Apply all state changes outside of any state updater
+      // Apply state changes outside of any state updater
       setBlocks(remainingBlocks);
-
-      if (scoreChange !== 0) {
-        setScore((prev) => prev + scoreChange);
+      
+      if (lostLife) {
+        setHitCount((prev) => prev + 1);
+        setLives((prev) => {
+          const newLives = prev - 1;
+          if (newLives <= 0) {
+            setGameOver(true);
+          }
+          return Math.max(0, newLives);
+        });
       }
-
-      if (explosionsToCreate.length > 0) {
-        explosionsToCreate.forEach((e) => createExplosion(e.x, e.y, e.color, e.variant));
-      }
-
+      
       if (caughtFacts.length > 0) {
         setRemainingFacts((prev) => {
           const newRemaining = prev.filter(
@@ -338,30 +447,19 @@ export default function GamePage() {
         });
       }
 
-      // Apply life loss (only once per frame)
-      if (lostLife) {
-        setHitCount((prev) => prev + 1);
-        setLives((prev) => {
-          const newLives = prev - 1;
-          if (newLives <= 0) {
-            setGameOver(true);
-          }
-          return Math.max(0, newLives);
-        });
-      }
-
       animationId = requestAnimationFrame(gameLoop);
     };
 
     animationId = requestAnimationFrame(gameLoop);
     return () => cancelAnimationFrame(animationId);
-  }, [gameOver, paused, checkCollision, getMatchResult, loadNewPerson, createExplosion, currentPerson?.id, playerWidth, playerHeight]);
+  }, [gameOver, paused, checkCollision, getMatchResult, loadNewPerson, createExplosion, currentPerson?.id, playerWidth, playerHeight, checkProjectileBlockCollision]);
 
   const restartGame = () => {
     setScore(0);
     setLives(GAME_CONFIG.initialLives);
     setBlocks([]);
     setExplosions([]);
+    setProjectiles([]); // NEW: Clear projectiles on restart
     setHitCount(0);
     setGameOver(false);
     setPaused(false);
@@ -391,6 +489,22 @@ export default function GamePage() {
               fact={block.fact}
               color={block.color}
             />
+          ))}
+          
+          {/* Projectiles (NEW RENDER) */}
+          {projectiles.map((proj) => (
+              <div 
+                key={proj.id}
+                style={{
+                    position: 'absolute',
+                    left: proj.x,
+                    top: proj.y,
+                    width: proj.width,
+                    height: proj.height,
+                    backgroundColor: 'lime', // Simple color for projectile
+                    zIndex: 50,
+                }}
+              />
           ))}
 
           {/* Explosions */}
@@ -480,6 +594,7 @@ export default function GamePage() {
           <p className="mt-2 text-green-400">Perfect match: +{Math.floor(GAME_CONFIG.pointsPerCatch * 1.5)} pts</p>
           <p className="text-yellow-400">Partial match: +{GAME_CONFIG.pointsPerCatch} pts</p>
           <p className="text-red-400">Wrong fact: -1 life</p>
+          <p className="text-lime-400">Press Space/ArrowUp to shoot</p>
         </div>
       </div>
     </main>

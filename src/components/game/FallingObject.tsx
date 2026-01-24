@@ -16,14 +16,16 @@ export function FallingObject({ x, y, fact, color }: FallingObjectProps) {
 
   return (
     <div
-      className="absolute flex flex-col items-center"
+      className="absolute"
       style={{
         left: x,
         top: y,
+        width,
+        height,
       }}
     >
-      {/* Speech bubble with fact text */}
-      <div className="relative mb-1">
+      {/* Speech bubble floating above the sprite */}
+      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2">
         <div
           className="bg-gray-800/90 border border-gray-600 rounded-lg px-3 py-2 max-w-[200px]"
         >
@@ -42,7 +44,7 @@ export function FallingObject({ x, y, fact, color }: FallingObjectProps) {
         />
       </div>
 
-      {/* Block sprite - color indicated by the asset itself */}
+      {/* Sprite at the actual y position (matches collision hitbox) */}
       <Sprite
         src={spriteSrc}
         width={width}

@@ -270,30 +270,26 @@ export default function GamePage() {
     let animationId: number;
 
     const gameLoop = () => {
-      // Update player position
-      setPlayerX((prevX) => {
-        let newX = prevX;
+      // Calculate new player position directly from ref
+      let newPlayerX = playerXRef.current;
 
-        if (keysPressed.current.has("arrowleft") || keysPressed.current.has("a")) {
-          newX -= GAME_CONFIG.playerSpeed;
-        }
-        if (keysPressed.current.has("arrowright") || keysPressed.current.has("d")) {
-          newX += GAME_CONFIG.playerSpeed;
-        }
+      if (keysPressed.current.has("arrowleft") || keysPressed.current.has("a")) {
+        newPlayerX -= GAME_CONFIG.playerSpeed;
+      }
+      if (keysPressed.current.has("arrowright") || keysPressed.current.has("d")) {
+        newPlayerX += GAME_CONFIG.playerSpeed;
+      }
 
-        if (newX < 0) {
-          newX = 0;
-        }
-        if (newX > gameWidth.current - playerWidth) {
-          newX = gameWidth.current - playerWidth;
-        }
+      // Clamp to bounds
+      newPlayerX = Math.max(0, Math.min(gameWidth.current - playerWidth, newPlayerX));
 
-        return newX;
-      });
+      // Update ref and state together (ref is authoritative for game loop)
+      playerXRef.current = newPlayerX;
+      setPlayerX(newPlayerX);
 
-      // Process blocks using refs (no side effects in state updater)
+      // Process blocks using the current player position
       const playerY = gameHeight.current - playerHeight - 16;
-      const currentPlayerX = playerXRef.current;
+      const currentPlayerX = newPlayerX;
       const prevBlocks = blocksRef.current;
       const remainingBlocks: FallingBlockData[] = [];
       const caughtFacts: { fact: ColoredFact; matchResult: MatchResult }[] = [];

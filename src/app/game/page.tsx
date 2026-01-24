@@ -557,7 +557,7 @@ export default function GamePage() {
 
       {/* Right side - info panel */}
       <div className="w-1/4 h-full flex flex-col items-center p-4 overflow-y-auto">
-        <h1 className="text-2xl font-bold text-white mb-4">Fact Catcher</h1>
+        <h1 className="text-2xl font-bold text-white mb-4">True Scoop</h1>
 
         {/* Score and Lives */}
         <div className="space-y-2 text-center mb-6 w-full">

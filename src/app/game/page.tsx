@@ -69,10 +69,16 @@ export default function GamePage() {
   const playerHeight = ASSETS.player.height;
   const blockSpriteWidth = ASSETS.objects.width;
   const blockSpriteHeight = ASSETS.objects.height;
+  const hazardSpriteWidth = ASSETS.hazard.width;
+  const hazardSpriteHeight = ASSETS.hazard.height;
+  const bonusSpriteWidth = ASSETS.bonus.width;
+  const bonusSpriteHeight = ASSETS.bonus.height;
 
   // Get hitbox dimensions for collision detection
   const playerHitbox = ASSETS.player.hitbox;
   const blockHitbox = ASSETS.objects.hitbox;
+  const hazardHitbox = ASSETS.hazard.hitbox;
+  const bonusHitbox = ASSETS.bonus.hitbox;
 
   // Keep refs in sync with state
   useEffect(() => {
@@ -147,12 +153,45 @@ export default function GamePage() {
     return () => resizeObserver.disconnect();
   }, [playerWidth]);
 
-  // Spawn falling blocks with facts and colors
+  // Spawn falling blocks with facts and colors (or hazards/bonuses)
   useEffect(() => {
     if (gameOver || paused || !currentPerson) return;
 
     const spawnBlock = () => {
       if (gameWidth.current === 0 || remainingFactsRef.current.length === 0) return;
+
+      // Roll for special spawns (hazard or bonus)
+      const spawnRoll = Math.random();
+
+      // First check if this should be a hazard (spawns less frequently)
+      if (spawnRoll < GAME_CONFIG.hazardSpawnChance) {
+        // Spawn a hazard object
+        const newBlock: FallingBlockData = {
+          id: nextBlockId.current++,
+          x: Math.random() * (gameWidth.current - hazardSpriteWidth),
+          y: -hazardSpriteHeight,
+          fact: { id: "hazard", text: "" }, // Dummy fact for hazards
+          color: "red", // Default color, not displayed for hazards
+          isHazard: true,
+        };
+        setBlocks((prev) => [...prev, newBlock]);
+        return;
+      }
+
+      // Check if this should be a bonus (spawns less frequently)
+      if (spawnRoll < GAME_CONFIG.hazardSpawnChance + GAME_CONFIG.bonusSpawnChance) {
+        // Spawn a bonus object
+        const newBlock: FallingBlockData = {
+          id: nextBlockId.current++,
+          x: Math.random() * (gameWidth.current - bonusSpriteWidth),
+          y: -bonusSpriteHeight,
+          fact: { id: "bonus", text: "" }, // Dummy fact for bonuses
+          color: "green", // Default color, not displayed for bonuses
+          isBonus: true,
+        };
+        setBlocks((prev) => [...prev, newBlock]);
+        return;
+      }
 
       // Decide if this block has a correct fact or a decoy
       const isCorrectFact = Math.random() < GAME_CONFIG.correctFactChance;
@@ -191,7 +230,7 @@ export default function GamePage() {
 
     const intervalId = setInterval(spawnBlock, GAME_CONFIG.spawnInterval);
     return () => clearInterval(intervalId);
-  }, [gameOver, paused, currentPerson, blockSpriteWidth, blockSpriteHeight]);
+  }, [gameOver, paused, currentPerson, blockSpriteWidth, blockSpriteHeight, hazardSpriteWidth, hazardSpriteHeight, bonusSpriteWidth, bonusSpriteHeight]);
 
   // Check collision between player and block hitboxes
   const checkCollision = useCallback(
@@ -200,19 +239,26 @@ export default function GamePage() {
       const playerHitX = currentPlayerX + playerHitbox.offsetX;
       const playerHitY = playerY + playerHitbox.offsetY;
 
+      // Use appropriate hitbox based on block type
+      const currentHitbox = block.isHazard
+        ? hazardHitbox
+        : block.isBonus
+          ? bonusHitbox
+          : blockHitbox;
+
       // Calculate block hitbox position
-      const blockHitX = block.x + blockHitbox.offsetX;
-      const blockHitY = block.y + blockHitbox.offsetY;
+      const blockHitX = block.x + currentHitbox.offsetX;
+      const blockHitY = block.y + currentHitbox.offsetY;
 
       // AABB collision detection using hitboxes
       return (
         blockHitX < playerHitX + playerHitbox.width &&
-        blockHitX + blockHitbox.width > playerHitX &&
+        blockHitX + currentHitbox.width > playerHitX &&
         blockHitY < playerHitY + playerHitbox.height &&
-        blockHitY + blockHitbox.height > playerHitY
+        blockHitY + currentHitbox.height > playerHitY
       );
     },
-    [playerHitbox, blockHitbox]
+    [playerHitbox, blockHitbox, hazardHitbox, bonusHitbox]
   );
 
   // Check match result for a block
@@ -296,6 +342,7 @@ export default function GamePage() {
       const explosionsToCreate: { x: number; y: number; color: FactColor; variant: ExplosionVariant }[] = [];
       let scoreChange = 0;
       let lostLife = false;
+      let gainedLife = false;
 
       for (const block of prevBlocks) {
         const newY = block.y + GAME_CONFIG.objectFallSpeed;
@@ -306,6 +353,25 @@ export default function GamePage() {
 
         const updatedBlock = { ...block, y: newY };
         if (checkCollision(updatedBlock, currentPlayerX, playerY)) {
+          // Hazards cause instant game over with fire explosion
+          if (block.isHazard) {
+            // Create fire explosion at player position (center of screen effect)
+            explosionsToCreate.push({ x: block.x, y: newY, color: "red", variant: "fire" });
+            playSound("gameOver");
+            stopMusic();
+            setGameOver(true);
+            setLives(0);
+            continue;
+          }
+
+          // Bonuses give +1 HP (capped at maxLives)
+          if (block.isBonus) {
+            gainedLife = true;
+            explosionsToCreate.push({ x: block.x, y: newY, color: "green", variant: "health" });
+            playSound("levelUp");
+            continue;
+          }
+
           const matchResult = getMatchResult(block);
 
           if (matchResult === "perfect") {
@@ -363,6 +429,11 @@ export default function GamePage() {
         });
       }
 
+      // Apply life gain (only once per frame, capped at maxLives)
+      if (gainedLife) {
+        setLives((prev) => Math.min(prev + 1, GAME_CONFIG.maxLives));
+      }
+
       // Apply life loss (only once per frame)
       if (lostLife) {
         setHitCount((prev) => prev + 1);
@@ -418,6 +489,8 @@ export default function GamePage() {
               y={block.y}
               fact={block.fact}
               color={block.color}
+              isHazard={block.isHazard}
+              isBonus={block.isBonus}
             />
           ))}
 
@@ -508,6 +581,8 @@ export default function GamePage() {
           <p className="mt-2 text-green-400">Perfect match: +{Math.floor(GAME_CONFIG.pointsPerCatch * 1.5)} pts</p>
           <p className="text-yellow-400">Partial match: +{GAME_CONFIG.pointsPerCatch} pts</p>
           <p className="text-red-400">Wrong fact: -1 life</p>
+          <p className="text-red-600">Avoid hazards!</p>
+          <p className="text-pink-400">Catch cherries for +1 life!</p>
         </div>
       </div>
     </main>

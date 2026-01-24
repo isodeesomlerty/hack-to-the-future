@@ -3,19 +3,24 @@
 
 export const ASSETS = {
   player: {
-    idle: "", // e.g., "/assets/player/idle.png"
-    width: 50,
-    height: 50,
+    idle: "/assets/player/PlayerCone.png", // e.g., "/assets/player/idle.png"
+    width: 64,
+    height: 64,
     fallbackColor: "#3b82f6", // blue-500
   },
 
   objects: {
-    block: {
-      src: "", // e.g., "/assets/objects/block.png"
-      width: 150, // Wider to fit text
-      height: 40,
-      fallbackColor: "#6366f1", // indigo-500
+    // Each color has its own sprite
+    blocks: {
+      red: "/assets/objects/Red.png",
+      orange: "/assets/objects/Orange.png",
+      yellow: "/assets/objects/Yellow.png",
+      green: "/assets/objects/Green.png",
+      white: "/assets/objects/White.png",
     },
+    width: 64,
+    height: 64,
+    fallbackColor: "#6366f1", // indigo-500
   },
 
   background: {

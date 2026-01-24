@@ -1,15 +1,17 @@
 // Game types
 
-// Available fact colors
-export type FactColor = "red" | "blue" | "yellow";
+// Available fact colors (matches asset filenames)
+export type FactColor = "red" | "orange" | "yellow" | "green" | "white";
 
-export const FACT_COLORS: FactColor[] = ["red", "blue", "yellow"];
+export const FACT_COLORS: FactColor[] = ["red", "orange", "yellow", "green", "white"];
 
-// Color values for rendering
+// Color values for rendering (used for effects, borders, etc.)
 export const FACT_COLOR_VALUES: Record<FactColor, string> = {
   red: "#ef4444",    // red-500
-  blue: "#3b82f6",   // blue-500
+  orange: "#f97316", // orange-500
   yellow: "#eab308", // yellow-500
+  green: "#22c55e",  // green-500
+  white: "#f8fafc",  // slate-50
 };
 
 export interface Fact {

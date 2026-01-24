@@ -1,12 +1,46 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Sprite } from "./Sprite";
 import { ASSETS } from "@/lib/assets";
 
 interface PlayerProps {
   x: number;
+  isHit?: boolean;
 }
 
-export function Player({ x }: PlayerProps) {
+const FLASH_DURATION = 600;
+const FLASH_INTERVAL = 80;
+
+export function Player({ x, isHit = false }: PlayerProps) {
   const { idle, width, height, fallbackColor } = ASSETS.player;
+  const [visible, setVisible] = useState(true);
+  const [isFlashing, setIsFlashing] = useState(false);
+
+  useEffect(() => {
+    if (!isHit) return;
+
+    setIsFlashing(true);
+    const startTime = Date.now();
+    let intervalId: NodeJS.Timeout;
+
+    intervalId = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      if (elapsed >= FLASH_DURATION) {
+        setVisible(true);
+        setIsFlashing(false);
+        clearInterval(intervalId);
+        return;
+      }
+      setVisible((v) => !v);
+    }, FLASH_INTERVAL);
+
+    return () => {
+      clearInterval(intervalId);
+      setVisible(true);
+      setIsFlashing(false);
+    };
+  }, [isHit]);
 
   return (
     <div
@@ -15,6 +49,8 @@ export function Player({ x }: PlayerProps) {
         left: x,
         width,
         height,
+        opacity: visible ? 1 : 0.2,
+        filter: isFlashing ? "brightness(1.5) saturate(0.5)" : "none",
       }}
     >
       <Sprite

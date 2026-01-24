@@ -5,7 +5,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person1",
     name: "Nancy Liang",
-    portrait: "/photos/nancy-liang.jpg",
     facts: [
       { id: "p1f1", text: "Hometown: Brooklyn, NY" },
       { id: "p1f2", text: "Undergrad: Cornell University" },
@@ -16,7 +15,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person2",
     name: "Yimeng Li",
-    portrait: "/photos/yimeng-li.jpg",
     facts: [
       { id: "p2f1", text: "Hometown: Shanghai" },
       { id: "p2f2", text: "Undergrad: Tsinghua University" },
@@ -27,7 +25,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person3",
     name: "Iso Deesomlert",
-    portrait: "/photos/iso-deesomlert.jpg",
     facts: [
       { id: "p3f1", text: "Hometown: Bangkok, Thailand" },
       { id: "p3f2", text: "Undergrad: Oxford (PPE)" },
@@ -38,7 +35,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person4",
     name: "Che-Wei (Jerry) Hsieh",
-    portrait: "/photos/che-wei-jerry-hsieh.jpg",
     facts: [
       { id: "p4f1", text: "Hometown: Taipei, Taiwan" },
       { id: "p4f2", text: "Background: Chemical Engineering" },
@@ -49,7 +45,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person5",
     name: "Andrea Causio",
-    portrait: "/photos/andrea-causio.jpg",
     facts: [
       { id: "p5f1", text: "Hometown: Bari, Italy" },
       { id: "p5f2", text: "Background: Medical Doctor" },
@@ -60,7 +55,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person6",
     name: "Yanxin Chen",
-    portrait: "/photos/yanxin-chen.jpg",
     facts: [
       { id: "p6f1", text: "Hometown: Chongqing, China" },
       { id: "p6f2", text: "Undergrad: CUHK Shenzhen" },
@@ -71,7 +65,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person7",
     name: "Wenbo Jiao",
-    portrait: "/photos/wenbo-jiao.jpg",
     facts: [
       { id: "p7f1", text: "Hometown: Tianjin, China" },
       { id: "p7f2", text: "Undergrad: NUS (Finance)" },
@@ -82,7 +75,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person8",
     name: "Rachel Blair",
-    portrait: "/photos/rachel-blair.jpg",
     facts: [
       { id: "p8f1", text: "Hometown: Near Washington D.C." },
       { id: "p8f2", text: "Background: Sociology & Arts Politics" },
@@ -93,7 +85,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person9",
     name: "Yiwen Ding",
-    portrait: "/photos/yiwen-ding.jpg",
     facts: [
       { id: "p9f1", text: "Hometown: Zhengzhou, China" },
       { id: "p9f2", text: "Undergrad: Cornell (Food Science)" },
@@ -104,7 +95,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person10",
     name: "Zihan Ma (Mia)",
-    portrait: "/photos/zihan-ma-mia.jpg",
     facts: [
       { id: "p10f1", text: "Hometown: Anhui, China" },
       { id: "p10f2", text: "Background: Architecture" },
@@ -115,7 +105,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person11",
     name: "Zihe Lin",
-    portrait: "/photos/zihe-lin.jpg",
     facts: [
       { id: "p11f1", text: "Hometown: Beijing, China" },
       { id: "p11f2", text: "Undergrad: Wuhan University (PPE)" },
@@ -126,7 +115,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person12",
     name: "Melody Hashemi",
-    portrait: "/photos/melody-hashemi.jpg",
     facts: [
       { id: "p12f1", text: "Hometown: Gaithersburg, MD" },
       { id: "p12f2", text: "Undergrad: UMD (Econ/Govt)" },
@@ -137,7 +125,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person13",
     name: "Ethan Kallett",
-    portrait: "/photos/ethan-kallett.jpg",
     facts: [
       { id: "p13f1", text: "Hometown: Vienna, VA" },
       { id: "p13f2", text: "Undergrad: UPenn (Economics)" },
@@ -148,7 +135,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person14",
     name: "Yuki Chen",
-    portrait: "/photos/yuki-chen.jpg",
     facts: [
       { id: "p14f1", text: "Hometown: Guangzhou, China" },
       { id: "p14f2", text: "Undergrad: UChicago (Econ)" },
@@ -159,7 +145,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person15",
     name: "Tasdid Hossain",
-    portrait: "/photos/tasdid-hossain.jpg",
     facts: [
       { id: "p15f1", text: "Hometown: Brooklyn, NY" },
       { id: "p15f2", text: "Undergrad: Binghamton (Biology)" },
@@ -170,7 +155,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person16",
     name: "Daniel Seymour",
-    portrait: "/photos/daniel-seymour.jpg",
     facts: [
       { id: "p16f1", text: "Hometown: Bristol, UK" },
       { id: "p16f2", text: "Undergrad: LSE (Econometrics)" },
@@ -181,7 +165,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person17",
     name: "Anne Lee",
-    portrait: "/photos/anne-lee.jpg",
     facts: [
       { id: "p17f1", text: "Hometown: Asheboro, NC" },
       { id: "p17f2", text: "Undergrad: UNC Chapel Hill" },
@@ -192,7 +175,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person18",
     name: "Jiani Liu",
-    portrait: "/photos/jiani-liu.jpg",
     facts: [
       { id: "p18f1", text: "Hometown: Hohhot, China" },
       { id: "p18f2", text: "Undergrad: Rice Univ (Architecture)" },
@@ -203,7 +185,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person19",
     name: "Isaac Lee",
-    portrait: "/photos/isaac-lee.jpg",
     facts: [
       { id: "p19f1", text: "Hometown: Hong Kong" },
       { id: "p19f2", text: "Undergrad: Cambridge (Economics)" },
@@ -214,7 +195,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person20",
     name: "Nikunj Agrawal",
-    portrait: "/photos/nikunj-agrawal.jpg",
     facts: [
       { id: "p20f1", text: "Hometown: Nepal" },
       { id: "p20f2", text: "Undergrad: University of Delhi" },
@@ -225,7 +205,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person21",
     name: "Nicolas Oyague",
-    portrait: "/photos/nicolas-oyague.jpg",
     facts: [
       { id: "p21f1", text: "Hometown: Lima, Peru" },
       { id: "p21f2", text: "Background: Economics & PM" },
@@ -236,7 +215,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person22",
     name: "Jekeun Jung",
-    portrait: "/photos/jekeun-jung.jpg",
     facts: [
       { id: "p22f1", text: "Hometown: Penn Valley, PA" },
       { id: "p22f2", text: "Undergrad: UMich (Economics)" },
@@ -247,7 +225,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person23",
     name: "Mick Yang",
-    portrait: "/photos/mick-yang.jpg",
     facts: [
       { id: "p23f1", text: "Hometown: Singapore" },
       { id: "p23f2", text: "Undergrad: Oxford (Law)" },
@@ -258,7 +235,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person24",
     name: "Daniel Lee",
-    portrait: "/photos/daniel-lee.jpg",
     facts: [
       { id: "p24f1", text: "Hometown: China/Singapore" },
       { id: "p24f2", text: "Undergrad: UC San Diego" },
@@ -269,7 +245,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person25",
     name: "Qianyue Ding",
-    portrait: "/photos/qianyue-ding.jpg",
     facts: [
       { id: "p25f1", text: "Hometown: Jiujiang, China" },
       { id: "p25f2", text: "Undergrad: Ohio State University" },
@@ -280,7 +255,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person26",
     name: "Suosi He",
-    portrait: "/photos/suosi-he.jpg",
     facts: [
       { id: "p26f1", text: "Hometown: Xiamen, China" },
       { id: "p26f2", text: "Undergrad: Haverford College" },
@@ -291,7 +265,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person27",
     name: "Emoo Wang",
-    portrait: "/photos/emoo-wang.jpg",
     facts: [
       { id: "p27f1", text: "Hometown: Kunming, China" },
       { id: "p27f2", text: "Undergrad: Nanjing University" },
@@ -302,7 +275,6 @@ export const PEOPLE: Person[] = [
   {
     id: "person28",
     name: "Adie Naag",
-    portrait: "/photos/adie-naag.jpg",
     facts: [
       { id: "p28f1", text: "Hometown: Quezon City, Philippines" },
       { id: "p28f2", text: "Background: Startup Founder" },

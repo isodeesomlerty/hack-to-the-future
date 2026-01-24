@@ -29,7 +29,6 @@ export interface Person {
   id: string;
   name: string;
   nameSprite?: string; // Optional custom sprite for the name
-  portrait?: string; // Optional portrait image
   facts: Fact[];
 }
 

@@ -1,7 +1,5 @@
-import { Sprite } from "./Sprite";
 import { FactLabel } from "./FactLabel";
 import { Person, ColoredFact, FACT_COLOR_VALUES } from "@/types";
-import { ASSETS } from "@/lib/assets";
 
 interface PersonCardProps {
   person: Person;
@@ -9,39 +7,13 @@ interface PersonCardProps {
 }
 
 export function PersonCard({ person, remainingFacts }: PersonCardProps) {
-  const avatarConfig = ASSETS.ui.avatar;
-
   return (
     <div className="bg-gray-800 rounded-lg p-4 w-full">
-      {/* Header with name and avatar */}
-      <div className="flex items-start justify-between mb-4">
-        {/* Person name */}
-        <div className="flex-1">
-          {person.nameSprite ? (
-            <Sprite
-              src={person.nameSprite}
-              width={120}
-              height={24}
-              alt={person.name}
-            />
-          ) : (
-            <h2 className="text-lg font-bold text-white leading-tight">
-              {person.name}
-            </h2>
-          )}
-        </div>
-
-        {/* Avatar - top right */}
-        <div className="flex-shrink-0 ml-3">
-          <Sprite
-            src={person.portrait || avatarConfig.placeholder}
-            width={avatarConfig.width}
-            height={avatarConfig.height}
-            alt={person.name}
-            fallbackColor={avatarConfig.fallbackColor}
-            className="rounded border-2 border-gray-600"
-          />
-        </div>
+      {/* Header with centered name */}
+      <div className="text-center mb-4">
+        <h2 className="text-xl font-bold text-white">
+          {person.name}
+        </h2>
       </div>
 
       {/* Facts to catch */}

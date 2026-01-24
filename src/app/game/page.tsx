@@ -64,11 +64,15 @@ export default function GamePage() {
   const remainingFactsRef = useRef<ColoredFact[]>([]);
   const blocksRef = useRef<FallingBlockData[]>([]);
 
-  // Get sizes from assets config
+  // Get sizes from assets config (sprite dimensions for rendering)
   const playerWidth = ASSETS.player.width;
   const playerHeight = ASSETS.player.height;
-  const blockWidth = ASSETS.objects.width;
-  const blockHeight = ASSETS.objects.height;
+  const blockSpriteWidth = ASSETS.objects.width;
+  const blockSpriteHeight = ASSETS.objects.height;
+
+  // Get hitbox dimensions for collision detection
+  const playerHitbox = ASSETS.player.hitbox;
+  const blockHitbox = ASSETS.objects.hitbox;
 
   // Keep refs in sync with state
   useEffect(() => {
@@ -106,17 +110,17 @@ export default function GamePage() {
     setRemainingFacts(assignColorsToFacts(person.facts));
   }, []);
 
-  // Create explosion at position
+  // Create explosion at position (centered on sprite)
   const createExplosion = useCallback((x: number, y: number, color: FactColor, variant: ExplosionVariant) => {
     const explosion: ExplosionData = {
       id: nextExplosionId.current++,
-      x: x + blockWidth / 2,
-      y: y + blockHeight / 2,
+      x: x + blockSpriteWidth / 2,
+      y: y + blockSpriteHeight / 2,
       color,
       variant,
     };
     setExplosions((prev) => [...prev, explosion]);
-  }, [blockWidth, blockHeight]);
+  }, [blockSpriteWidth, blockSpriteHeight]);
 
   // Remove explosion when complete
   const removeExplosion = useCallback((id: number) => {
@@ -176,8 +180,8 @@ export default function GamePage() {
 
       const newBlock: FallingBlockData = {
         id: nextBlockId.current++,
-        x: Math.random() * (gameWidth.current - blockWidth),
-        y: -blockHeight,
+        x: Math.random() * (gameWidth.current - blockSpriteWidth),
+        y: -blockSpriteHeight,
         fact,
         color,
       };
@@ -187,19 +191,28 @@ export default function GamePage() {
 
     const intervalId = setInterval(spawnBlock, GAME_CONFIG.spawnInterval);
     return () => clearInterval(intervalId);
-  }, [gameOver, paused, currentPerson, blockWidth, blockHeight]);
+  }, [gameOver, paused, currentPerson, blockSpriteWidth, blockSpriteHeight]);
 
-  // Check collision between player and block
+  // Check collision between player and block hitboxes
   const checkCollision = useCallback(
     (block: FallingBlockData, currentPlayerX: number, playerY: number) => {
+      // Calculate player hitbox position
+      const playerHitX = currentPlayerX + playerHitbox.offsetX;
+      const playerHitY = playerY + playerHitbox.offsetY;
+
+      // Calculate block hitbox position
+      const blockHitX = block.x + blockHitbox.offsetX;
+      const blockHitY = block.y + blockHitbox.offsetY;
+
+      // AABB collision detection using hitboxes
       return (
-        block.x < currentPlayerX + playerWidth &&
-        block.x + blockWidth > currentPlayerX &&
-        block.y < playerY + playerHeight &&
-        block.y + blockHeight > playerY
+        blockHitX < playerHitX + playerHitbox.width &&
+        blockHitX + blockHitbox.width > playerHitX &&
+        blockHitY < playerHitY + playerHitbox.height &&
+        blockHitY + blockHitbox.height > playerHitY
       );
     },
-    [playerWidth, playerHeight, blockWidth, blockHeight]
+    [playerHitbox, blockHitbox]
   );
 
   // Check match result for a block

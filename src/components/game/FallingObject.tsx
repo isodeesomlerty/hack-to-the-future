@@ -25,9 +25,9 @@ export function FallingObject({ x, y, fact, color }: FallingObjectProps) {
       {/* Speech bubble with fact text */}
       <div className="relative mb-1">
         <div
-          className="bg-gray-800/90 border border-gray-600 rounded-lg px-2 py-1 max-w-[180px]"
+          className="bg-gray-800/90 border border-gray-600 rounded-lg px-3 py-2 max-w-[200px]"
         >
-          <span className="text-white text-xs leading-tight block text-center">
+          <span className="text-white text-sm font-bold leading-snug block text-center">
             {fact.text}
           </span>
         </div>

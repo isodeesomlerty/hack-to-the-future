@@ -38,4 +38,6 @@ export interface FallingBlockData {
   y: number;
   fact: Fact;
   color: FactColor; // The color of this block
+  isHazard?: boolean; // Special hazard object that always causes life loss
+  isBonus?: boolean; // Special bonus object that gives +1 HP
 }

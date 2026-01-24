@@ -37,6 +37,34 @@ export const ASSETS = {
     },
   },
 
+  // Special hazard object that always causes life loss
+  hazard: {
+    src: "/assets/objects/Pepper.png", // 64x64 custom sprite
+    width: 64,
+    height: 64,
+    fallbackColor: "#dc2626", // red-600
+    hitbox: {
+      offsetX: 0,
+      offsetY: 0,
+      width: 64,
+      height: 64,
+    },
+  },
+
+  // Special bonus object that gives +1 HP
+  bonus: {
+    src: "/assets/objects/Cherry.png", // 64x64 custom sprite
+    width: 64,
+    height: 64,
+    fallbackColor: "#ec4899", // pink-500
+    hitbox: {
+      offsetX: 0,
+      offsetY: 0,
+      width: 64,
+      height: 64,
+    },
+  },
+
   background: {
     src: "", // e.g., "/assets/background.png"
     fallbackColor: "#1f2937", // gray-800
@@ -76,7 +104,10 @@ export const GAME_CONFIG: {
   objectFallSpeed: number;
   spawnInterval: number;
   correctFactChance: number; // Chance that a spawned block has a correct fact
+  hazardSpawnChance: number; // Chance that a spawn is a hazard instead (less frequent)
+  bonusSpawnChance: number; // Chance that a spawn is a bonus (+1 HP) instead (less frequent)
   initialLives: number;
+  maxLives: number; // Maximum lives cap
   pointsPerCatch: number;
   factsPerPerson: number;
 } = {
@@ -84,7 +115,10 @@ export const GAME_CONFIG: {
   objectFallSpeed: 4,
   spawnInterval: 1200, // Slower spawn for reading facts
   correctFactChance: 0.6, // 60% correct facts, 40% decoys
+  hazardSpawnChance: 0.25, // 10% chance to spawn a hazard instead of regular block
+  bonusSpawnChance: 0.15, // 8% chance to spawn a bonus (slightly rarer than hazard)
   initialLives: 3,
+  maxLives: 3, // Cap lives at 3
   pointsPerCatch: 10,
   factsPerPerson: 3,
 };

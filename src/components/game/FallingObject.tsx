@@ -27,9 +27,9 @@ export function FallingObject({ x, y, fact, color }: FallingObjectProps) {
       {/* Speech bubble floating above the sprite */}
       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2">
         <div
-          className="bg-gray-800/90 border border-gray-600 rounded-lg px-3 py-2 max-w-[200px]"
+          className="bg-gray-800/90 border border-gray-400 rounded-lg px-3 py-2 max-w-[200px] shadow-[0_0_8px_rgba(255,255,255,0.3)]"
         >
-          <span className="text-white text-sm font-bold leading-snug block text-center">
+          <span className="text-white text-sm font-bold leading-snug block text-center text-balance">
             {fact.text}
           </span>
         </div>

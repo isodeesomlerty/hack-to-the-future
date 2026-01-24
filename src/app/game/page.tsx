@@ -1,10 +1,22 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Player, FallingObject, GameBackground, Lives, PersonCard } from "@/components/game";
+import { Player, FallingObject, GameBackground, Lives, PersonCard, Explosion, ExplosionVariant } from "@/components/game";
 import { ASSETS, GAME_CONFIG } from "@/lib/assets";
 import { getRandomPerson, getRandomDecoyFact } from "@/lib/gameData";
 import { Person, Fact, ColoredFact, FallingBlockData, FactColor, FACT_COLORS } from "@/types";
+
+// Explosion effect data
+interface ExplosionData {
+  id: number;
+  x: number;
+  y: number;
+  color: FactColor;
+  variant: ExplosionVariant;
+}
+
+// Match result types
+type MatchResult = "perfect" | "partial" | "wrong";
 
 // Helper to get a random color
 function getRandomColor(): FactColor {
@@ -22,9 +34,11 @@ function assignColorsToFacts(facts: Fact[]): ColoredFact[] {
 export default function GamePage() {
   // Player state
   const [playerX, setPlayerX] = useState(0);
+  const [hitCount, setHitCount] = useState(0);
 
   // Game objects
   const [blocks, setBlocks] = useState<FallingBlockData[]>([]);
+  const [explosions, setExplosions] = useState<ExplosionData[]>([]);
 
   // Score and lives
   const [score, setScore] = useState(0);
@@ -44,14 +58,16 @@ export default function GamePage() {
   const gameWidth = useRef(0);
   const gameHeight = useRef(0);
   const nextBlockId = useRef(0);
+  const nextExplosionId = useRef(0);
   const playerXRef = useRef(0);
   const remainingFactsRef = useRef<ColoredFact[]>([]);
+  const blocksRef = useRef<FallingBlockData[]>([]);
 
   // Get sizes from assets config
   const playerWidth = ASSETS.player.width;
   const playerHeight = ASSETS.player.height;
-  const blockWidth = ASSETS.objects.block.width;
-  const blockHeight = ASSETS.objects.block.height;
+  const blockWidth = ASSETS.objects.width;
+  const blockHeight = ASSETS.objects.height;
 
   // Keep refs in sync with state
   useEffect(() => {
@@ -61,6 +77,10 @@ export default function GamePage() {
   useEffect(() => {
     remainingFactsRef.current = remainingFacts;
   }, [remainingFacts]);
+
+  useEffect(() => {
+    blocksRef.current = blocks;
+  }, [blocks]);
 
   // Initialize first person
   useEffect(() => {
@@ -72,6 +92,23 @@ export default function GamePage() {
     const person = getRandomPerson(excludeId);
     setCurrentPerson(person);
     setRemainingFacts(assignColorsToFacts(person.facts));
+  }, []);
+
+  // Create explosion at position
+  const createExplosion = useCallback((x: number, y: number, color: FactColor, variant: ExplosionVariant) => {
+    const explosion: ExplosionData = {
+      id: nextExplosionId.current++,
+      x: x + blockWidth / 2,
+      y: y + blockHeight / 2,
+      color,
+      variant,
+    };
+    setExplosions((prev) => [...prev, explosion]);
+  }, [blockWidth, blockHeight]);
+
+  // Remove explosion when complete
+  const removeExplosion = useCallback((id: number) => {
+    setExplosions((prev) => prev.filter((e) => e.id !== id));
   }, []);
 
   // Track game container size and center player initially
@@ -104,27 +141,23 @@ export default function GamePage() {
       // Decide if this block has a correct fact or a decoy
       const isCorrectFact = Math.random() < GAME_CONFIG.correctFactChance;
       // Decide if the color matches (only matters for correct facts)
-      const isCorrectColor = Math.random() < 0.5; // 50% chance of correct color
+      const isCorrectColor = Math.random() < 0.5;
 
       let fact: Fact;
       let color: FactColor;
 
       if (isCorrectFact && remainingFactsRef.current.length > 0) {
-        // Pick a random remaining fact
         const randomIndex = Math.floor(Math.random() * remainingFactsRef.current.length);
         const coloredFact = remainingFactsRef.current[randomIndex];
         fact = coloredFact;
 
         if (isCorrectColor) {
-          // Use the correct color for this fact
           color = coloredFact.color;
         } else {
-          // Use a wrong color
           const wrongColors = FACT_COLORS.filter((c) => c !== coloredFact.color);
           color = wrongColors[Math.floor(Math.random() * wrongColors.length)];
         }
       } else {
-        // Pick a decoy fact with random color
         fact = getRandomDecoyFact();
         color = getRandomColor();
       }
@@ -157,11 +190,23 @@ export default function GamePage() {
     [playerWidth, playerHeight, blockWidth, blockHeight]
   );
 
-  // Check if a block has the correct fact AND color combo
-  const isCorrectFactAndColor = useCallback((block: FallingBlockData): boolean => {
-    return remainingFactsRef.current.some(
-      (f) => f.id === block.fact.id && f.color === block.color
-    );
+  // Check match result for a block
+  // Returns: "perfect" (fact+color), "partial" (fact only), "wrong" (decoy)
+  const getMatchResult = useCallback((block: FallingBlockData): MatchResult => {
+    const matchingFact = remainingFactsRef.current.find((f) => f.id === block.fact.id);
+
+    if (!matchingFact) {
+      // Decoy fact - wrong
+      return "wrong";
+    }
+
+    if (matchingFact.color === block.color) {
+      // Correct fact AND correct color
+      return "perfect";
+    }
+
+    // Correct fact but wrong color
+    return "partial";
   }, []);
 
   // Register keyboard listeners
@@ -221,89 +266,103 @@ export default function GamePage() {
         return newX;
       });
 
-      // Update falling blocks and check collisions
-      setBlocks((prevBlocks) => {
-        const playerY = gameHeight.current - playerHeight - 16; // bottom-4 = 16px
-        const currentPlayerX = playerXRef.current;
-        const remainingBlocks: FallingBlockData[] = [];
-        const caughtCorrectFacts: ColoredFact[] = [];
-        let scoreChange = 0;
-        let livesChange = 0;
+      // Process blocks using refs (no side effects in state updater)
+      const playerY = gameHeight.current - playerHeight - 16;
+      const currentPlayerX = playerXRef.current;
+      const prevBlocks = blocksRef.current;
+      const remainingBlocks: FallingBlockData[] = [];
+      const caughtFacts: { fact: ColoredFact; matchResult: MatchResult }[] = [];
+      const explosionsToCreate: { x: number; y: number; color: FactColor; variant: ExplosionVariant }[] = [];
+      let scoreChange = 0;
+      let lostLife = false;
 
-        for (const block of prevBlocks) {
-          const newY = block.y + GAME_CONFIG.objectFallSpeed;
+      for (const block of prevBlocks) {
+        const newY = block.y + GAME_CONFIG.objectFallSpeed;
 
-          // Check if block is off screen
-          if (newY > gameHeight.current) {
-            continue; // Remove block
+        if (newY > gameHeight.current) {
+          continue;
+        }
+
+        const updatedBlock = { ...block, y: newY };
+        if (checkCollision(updatedBlock, currentPlayerX, playerY)) {
+          const matchResult = getMatchResult(block);
+
+          if (matchResult === "perfect") {
+            // Both fact and color correct = 1.5x points + confetti
+            scoreChange += Math.floor(GAME_CONFIG.pointsPerCatch * 1.5);
+            caughtFacts.push({ fact: { ...block.fact, color: block.color }, matchResult });
+            explosionsToCreate.push({ x: block.x, y: newY, color: block.color, variant: "confetti" });
+          } else if (matchResult === "partial") {
+            // Correct fact, wrong color = 1.0x points + simple effect
+            scoreChange += GAME_CONFIG.pointsPerCatch;
+            // Find the correct color for this fact to mark it as caught
+            const correctFact = remainingFactsRef.current.find((f) => f.id === block.fact.id);
+            if (correctFact) {
+              caughtFacts.push({ fact: correctFact, matchResult });
+            }
+            explosionsToCreate.push({ x: block.x, y: newY, color: block.color, variant: "simple" });
+          } else {
+            // Wrong fact (decoy) = lose a life
+            lostLife = true;
+          }
+          continue;
+        }
+
+        remainingBlocks.push(updatedBlock);
+      }
+
+      // Apply all state changes outside of any state updater
+      setBlocks(remainingBlocks);
+
+      if (scoreChange !== 0) {
+        setScore((prev) => prev + scoreChange);
+      }
+
+      if (explosionsToCreate.length > 0) {
+        explosionsToCreate.forEach((e) => createExplosion(e.x, e.y, e.color, e.variant));
+      }
+
+      if (caughtFacts.length > 0) {
+        setRemainingFacts((prev) => {
+          const newRemaining = prev.filter(
+            (f) => !caughtFacts.some((caught) => caught.fact.id === f.id)
+          );
+
+          if (newRemaining.length === 0) {
+            setTimeout(() => {
+              loadNewPerson(currentPerson?.id);
+            }, 500);
           }
 
-          // Check collision with player
-          const updatedBlock = { ...block, y: newY };
-          if (checkCollision(updatedBlock, currentPlayerX, playerY)) {
-            if (isCorrectFactAndColor(block)) {
-              // Caught a correct fact with correct color!
-              scoreChange += GAME_CONFIG.pointsPerCatch;
-              caughtCorrectFacts.push({ ...block.fact, color: block.color });
-            } else {
-              // Wrong fact or wrong color - lose a life
-              livesChange -= 1;
-            }
-            continue; // Remove block after collision
+          return newRemaining;
+        });
+      }
+
+      // Apply life loss (only once per frame)
+      if (lostLife) {
+        setHitCount((prev) => prev + 1);
+        setLives((prev) => {
+          const newLives = prev - 1;
+          if (newLives <= 0) {
+            setGameOver(true);
           }
-
-          remainingBlocks.push(updatedBlock);
-        }
-
-        // Apply score changes
-        if (scoreChange !== 0) {
-          setScore((prev) => prev + scoreChange);
-        }
-
-        // Remove caught facts from remaining facts
-        if (caughtCorrectFacts.length > 0) {
-          setRemainingFacts((prev) => {
-            const newRemaining = prev.filter(
-              (f) => !caughtCorrectFacts.some((caught) => caught.id === f.id && caught.color === f.color)
-            );
-
-            // If all facts caught, load new person
-            if (newRemaining.length === 0) {
-              // Use setTimeout to avoid state update during render
-              setTimeout(() => {
-                loadNewPerson(currentPerson?.id);
-              }, 500);
-            }
-
-            return newRemaining;
-          });
-        }
-
-        // Apply lives changes
-        if (livesChange !== 0) {
-          setLives((prev) => {
-            const newLives = prev + livesChange;
-            if (newLives <= 0) {
-              setGameOver(true);
-            }
-            return Math.max(0, newLives);
-          });
-        }
-
-        return remainingBlocks;
-      });
+          return Math.max(0, newLives);
+        });
+      }
 
       animationId = requestAnimationFrame(gameLoop);
     };
 
     animationId = requestAnimationFrame(gameLoop);
     return () => cancelAnimationFrame(animationId);
-  }, [gameOver, paused, checkCollision, isCorrectFactAndColor, loadNewPerson, currentPerson?.id, playerWidth, playerHeight]);
+  }, [gameOver, paused, checkCollision, getMatchResult, loadNewPerson, createExplosion, currentPerson?.id, playerWidth, playerHeight]);
 
   const restartGame = () => {
     setScore(0);
     setLives(GAME_CONFIG.initialLives);
     setBlocks([]);
+    setExplosions([]);
+    setHitCount(0);
     setGameOver(false);
     setPaused(false);
     setPlayerX(gameWidth.current / 2 - playerWidth / 2);
@@ -334,8 +393,20 @@ export default function GamePage() {
             />
           ))}
 
+          {/* Explosions */}
+          {explosions.map((explosion) => (
+            <Explosion
+              key={explosion.id}
+              x={explosion.x}
+              y={explosion.y}
+              color={explosion.color}
+              variant={explosion.variant}
+              onComplete={() => removeExplosion(explosion.id)}
+            />
+          ))}
+
           {/* Player */}
-          <Player x={playerX} />
+          <Player x={playerX} isHit={hitCount > 0} key={`player-${hitCount}`} />
 
           {/* Pause Overlay */}
           {paused && !gameOver && (
@@ -406,8 +477,9 @@ export default function GamePage() {
         <div className="mt-6 space-y-1 text-gray-400 text-sm text-center">
           <p>Use Arrow Keys or A/D to move</p>
           <p>Press ESC to pause</p>
-          <p className="mt-2 text-green-400">Match fact + color: +{GAME_CONFIG.pointsPerCatch}</p>
-          <p className="text-red-400">Wrong combo: -1 life</p>
+          <p className="mt-2 text-green-400">Perfect match: +{Math.floor(GAME_CONFIG.pointsPerCatch * 1.5)} pts</p>
+          <p className="text-yellow-400">Partial match: +{GAME_CONFIG.pointsPerCatch} pts</p>
+          <p className="text-red-400">Wrong fact: -1 life</p>
         </div>
       </div>
     </main>

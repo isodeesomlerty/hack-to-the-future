@@ -5,3 +5,5 @@ export { GameBackground } from "./GameBackground";
 export { Lives } from "./Lives";
 export { FactLabel } from "./FactLabel";
 export { PersonCard } from "./PersonCard";
+export { Explosion } from "./Explosion";
+export type { ExplosionVariant } from "./Explosion";

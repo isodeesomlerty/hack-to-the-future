@@ -25,6 +25,26 @@ export interface ColoredFact extends Fact {
   color: FactColor;
 }
 
+// --- NEW TYPES FOR SHOOTING MECHANIC ---
+export interface Projectile {
+  id: string;
+  x: number;
+  y: number;
+  vx: number; // Velocity x (should be 0 for vertical shot)
+  vy: number; // Velocity y (constant upward speed)
+  width: number;
+  height: number;
+}
+
+export interface PlayerState {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+// ---------------------------------------
+
 export interface Person {
   id: string;
   name: string;

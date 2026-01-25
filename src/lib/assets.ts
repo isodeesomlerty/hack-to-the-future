@@ -110,6 +110,7 @@ export const EASTER_EGG_MUSIC_PATH = "/sounds/easter-egg.mp3";
 export type SoundName = keyof typeof SOUNDS;
 
 // Game constants - adjust based on sprite sizes
+// Speeds are in pixels per second (delta time based movement)
 export const GAME_CONFIG: {
   playerSpeed: number;
   objectFallSpeed: number;
@@ -122,8 +123,8 @@ export const GAME_CONFIG: {
   pointsPerCatch: number;
   factsPerPerson: number;
 } = {
-  playerSpeed: 6,
-  objectFallSpeed: 4,
+  playerSpeed: 1094, // 608 * 1.8 = 1094 pixels/second
+  objectFallSpeed: 731, // 406 * 1.8 = 731 pixels/second
   spawnInterval: 1200, // Slower spawn for reading facts
   correctFactChance: 0.6, // 60% correct facts, 40% decoys
   hazardSpawnChance: 0.05, // very low chance to spawn a hazard instead of regular block

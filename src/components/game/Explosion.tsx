@@ -115,15 +115,30 @@ export function Explosion({ x, y, color, variant = "simple", onComplete }: Explo
     setParticles(initialParticles);
   }, [isConfetti, isHealth, isFire, particleCount, color]);
 
-  // Animate particles
+  // Animate particles with delta time
   useEffect(() => {
     if (particles.length === 0) return;
 
-    const startTime = Date.now();
+    const startTime = performance.now();
+    let lastFrameTime = startTime;
     let animationId: number;
 
-    const animate = () => {
-      const elapsed = Date.now() - startTime;
+    // Physics constants in pixels per second (scaled for 60fps baseline)
+    const gravityPerSecond = {
+      fire: 3, // 0.05 * 60
+      health: 3, // 0.05 * 60
+      confetti: 12, // 0.2 * 60
+      simple: 6, // 0.1 * 60
+    };
+
+    const animate = (currentTime: number) => {
+      const deltaTime = (currentTime - lastFrameTime) / 1000;
+      lastFrameTime = currentTime;
+
+      // Cap delta time to prevent huge jumps
+      const cappedDelta = Math.min(deltaTime, 0.1);
+
+      const elapsed = currentTime - startTime;
       const progress = elapsed / duration;
 
       if (progress >= 1) {
@@ -137,17 +152,17 @@ export function Explosion({ x, y, color, variant = "simple", onComplete }: Explo
           let airResistance: number;
 
           if (isFire) {
-            gravity = 0.05; // Very light gravity for fire
-            airResistance = 0.985;
+            gravity = gravityPerSecond.fire;
+            airResistance = Math.pow(0.985, cappedDelta * 60); // Frame-rate independent resistance
           } else if (isHealth) {
-            gravity = 0.05; // No gravity - pure outward explosion
-            airResistance = 0.96;
+            gravity = gravityPerSecond.health;
+            airResistance = Math.pow(0.96, cappedDelta * 60);
           } else if (isConfetti) {
-            gravity = 0.2;
-            airResistance = 0.99;
+            gravity = gravityPerSecond.confetti;
+            airResistance = Math.pow(0.99, cappedDelta * 60);
           } else {
-            gravity = 0.1;
-            airResistance = 0.98;
+            gravity = gravityPerSecond.simple;
+            airResistance = Math.pow(0.98, cappedDelta * 60);
           }
 
           // Calculate opacity - health dissolves quickly, fire fades fast, others ease out
@@ -163,12 +178,12 @@ export function Explosion({ x, y, color, variant = "simple", onComplete }: Explo
 
           return {
             ...p,
-            x: p.x + p.vx,
-            y: p.y + p.vy,
-            vy: p.vy + gravity,
+            x: p.x + p.vx * cappedDelta * 60, // Scale velocity by delta time
+            y: p.y + p.vy * cappedDelta * 60,
+            vy: p.vy + gravity * cappedDelta,
             vx: p.vx * airResistance,
             opacity,
-            rotation: p.rotation + p.rotationSpeed,
+            rotation: p.rotation + p.rotationSpeed * cappedDelta * 60,
             // Shrink health crosses as they dissolve
             size: isHealth ? p.size * (1 - progress * 0.5) : p.size,
           };

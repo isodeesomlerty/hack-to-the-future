@@ -78,6 +78,7 @@ export default function GamePage() {
   const playerXRef = useRef(0);
   const remainingFactsRef = useRef<ColoredFact[]>([]);
   const blocksRef = useRef<FallingBlockData[]>([]);
+  const lastFrameTimeRef = useRef<number>(0);
 
   // Get sizes from assets config (sprite dimensions for rendering)
   const playerWidth = ASSETS.player.width;
@@ -421,26 +422,34 @@ export default function GamePage() {
     if (gameOver || paused) return;
 
     let animationId: number;
+    lastFrameTimeRef.current = performance.now();
 
-    const gameLoop = () => {
+    const gameLoop = (currentTime: number) => {
+      // Calculate delta time in seconds
+      const deltaTime = (currentTime - lastFrameTimeRef.current) / 1000;
+      lastFrameTimeRef.current = currentTime;
+
+      // Cap delta time to prevent huge jumps (e.g., after tab switch)
+      const cappedDelta = Math.min(deltaTime, 0.1);
+
       // Calculate new player position directly from ref
       let newPlayerX = playerXRef.current;
       let newPlayerY = playerYRef.current;
 
       if (keysPressed.current.has("arrowleft") || keysPressed.current.has("a")) {
-        newPlayerX -= GAME_CONFIG.playerSpeed;
+        newPlayerX -= GAME_CONFIG.playerSpeed * cappedDelta;
       }
       if (keysPressed.current.has("arrowright") || keysPressed.current.has("d")) {
-        newPlayerX += GAME_CONFIG.playerSpeed;
+        newPlayerX += GAME_CONFIG.playerSpeed * cappedDelta;
       }
 
       // Vertical movement only in easter egg mode
       if (easterEggModeRef.current) {
         if (keysPressed.current.has("arrowup") || keysPressed.current.has("w")) {
-          newPlayerY -= GAME_CONFIG.playerSpeed;
+          newPlayerY -= GAME_CONFIG.playerSpeed * cappedDelta;
         }
         if (keysPressed.current.has("arrowdown") || keysPressed.current.has("s")) {
-          newPlayerY += GAME_CONFIG.playerSpeed;
+          newPlayerY += GAME_CONFIG.playerSpeed * cappedDelta;
         }
         // Clamp Y to bounds
         newPlayerY = Math.max(0, Math.min(gameHeight.current - playerHeight, newPlayerY));
@@ -475,8 +484,8 @@ export default function GamePage() {
         // Use velocity if present (easter egg mode), otherwise default fall
         const vx = block.velocityX ?? 0;
         const vy = block.velocityY ?? GAME_CONFIG.objectFallSpeed;
-        const newX = block.x + vx;
-        const newY = block.y + vy;
+        const newX = block.x + vx * cappedDelta;
+        const newY = block.y + vy * cappedDelta;
 
         // Check if block is out of bounds (any direction)
         if (newY > gameHeight.current || newY < -100 || newX > gameWidth.current || newX < -100) {
@@ -589,7 +598,7 @@ export default function GamePage() {
 
     animationId = requestAnimationFrame(gameLoop);
     return () => cancelAnimationFrame(animationId);
-  }, [gameOver, paused, checkCollision, getMatchResult, loadNewPerson, createExplosion, currentPerson?.id, playerWidth, playerHeight]);
+  }, [gameOver, paused, checkCollision, getMatchResult, loadNewPerson, createExplosion, currentPerson?.id, playerWidth, playerHeight]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const restartGame = () => {
     setScore(0);

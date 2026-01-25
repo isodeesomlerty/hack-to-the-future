@@ -4,9 +4,8 @@ This file provides context for AI coding assistants (Claude Code, Cursor, Copilo
 
 ## Project Overview
 
-**What**: MCIT Hackathon 2026 project  
-**Stack**: Next.js 14 (App Router) + TypeScript + Tailwind CSS  
-**Deployment**: Vercel (auto-deploys from main branch)
+**What**: MCIT Hackathon 2026 project
+**Stack**: Next.js 14 (App Router) + TypeScript + Tailwind CSS
 
 ## Directory Structure
 
@@ -91,12 +90,6 @@ export async function POST(request: Request) {
 - Create `.env.local` for local secrets (never commit)
 - Reference with `process.env.VARIABLE_NAME`
 - For client-side access, prefix with `NEXT_PUBLIC_`
-
-## Deployment Notes
-
-- **Vercel auto-deploys** from the main branch
-- Run `npm run build` locally before pushing to catch errors
-- Check Vercel dashboard for deployment logs if something fails
 
 ## Team Coordination
 

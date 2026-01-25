@@ -77,7 +77,7 @@ function getAudioState(): GlobalAudioState {
 
 const musicVolume = 0.3; // Lower than SFX
 const easterEggMusicVolume = 0.5;
-const starterMusicVolume = 0.4;
+const starterMusicVolume = 0.2;
 
 /**
  * Get or create the audio context

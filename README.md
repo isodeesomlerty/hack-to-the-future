@@ -87,7 +87,7 @@ npm start
 
 ## Video Presentation
 
-[Video link placeholder - to be added]
+[[Video link](https://www.youtube.com/watch?v=erVZtG1V-KU)]
 
 ## Team
 

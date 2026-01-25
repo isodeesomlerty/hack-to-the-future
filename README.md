@@ -48,7 +48,6 @@ Similar to the classic iOS game *Scoops*, players control a character at the bot
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS
 - **Audio**: Web Audio API for low-latency sound effects and background music
-- **Deployment**: Vercel
 
 ## Getting Started
 

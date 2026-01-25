@@ -91,6 +91,8 @@ export const SOUNDS = {
   wrong: "/sounds/wrong.wav",
   levelUp: "/sounds/level-up.wav",
   gameOver: "/sounds/game-over.wav",
+  cherries: "/sounds/cherries.wav",
+  peppers: "/sounds/peppers.wav",
 } as const;
 
 // Background music

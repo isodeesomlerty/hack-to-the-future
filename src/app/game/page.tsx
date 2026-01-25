@@ -357,7 +357,7 @@ export default function GamePage() {
           if (block.isHazard) {
             // Create fire explosion at player position (center of screen effect)
             explosionsToCreate.push({ x: block.x, y: newY, color: "red", variant: "fire" });
-            playSound("gameOver");
+            playSound("peppers");
             stopMusic();
             setGameOver(true);
             setLives(0);
@@ -368,7 +368,7 @@ export default function GamePage() {
           if (block.isBonus) {
             gainedLife = true;
             explosionsToCreate.push({ x: block.x, y: newY, color: "green", variant: "health" });
-            playSound("levelUp");
+            playSound("cherries");
             continue;
           }
 
@@ -556,7 +556,7 @@ export default function GamePage() {
       </GameBackground>
 
       {/* Right side - info panel */}
-      <div className="w-1/4 h-full flex flex-col items-center p-4 overflow-y-auto">
+      <div className="w-1/4 h-full flex flex-col items-center justify-evenly p-4 overflow-y-auto">
         <h1 className="text-2xl font-bold text-white mb-4">True Scoop</h1>
 
         {/* Score and Lives */}
@@ -581,8 +581,8 @@ export default function GamePage() {
           <p className="mt-2 text-green-400">Perfect match: +{Math.floor(GAME_CONFIG.pointsPerCatch * 1.5)} pts</p>
           <p className="text-yellow-400">Partial match: +{GAME_CONFIG.pointsPerCatch} pts</p>
           <p className="text-red-400">Wrong fact: -1 life</p>
-          <p className="text-red-600">Avoid hazards!</p>
-          <p className="text-pink-400">Catch cherries for +1 life!</p>
+          <p className="mt-2 text-pink-400">🍒 Cherry: +1 life</p>
+          <p className="text-orange-400">🌶️ Pepper: Game over!</p>
         </div>
       </div>
     </main>

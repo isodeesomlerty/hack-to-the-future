@@ -40,4 +40,6 @@ export interface FallingBlockData {
   color: FactColor; // The color of this block
   isHazard?: boolean; // Special hazard object that always causes life loss
   isBonus?: boolean; // Special bonus object that gives +1 HP
+  velocityX?: number; // Horizontal velocity for easter egg mode
+  velocityY?: number; // Vertical velocity for easter egg mode
 }

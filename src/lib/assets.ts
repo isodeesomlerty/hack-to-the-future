@@ -105,6 +105,7 @@ export const SOUNDS = {
 // Background music
 export const MUSIC_PATH = "/sounds/background.mp3";
 export const STARTER_MUSIC_PATH = "/sounds/starter-page.mp3";
+export const EASTER_EGG_MUSIC_PATH = "/sounds/easter-egg.mp3";
 
 export type SoundName = keyof typeof SOUNDS;
 
@@ -121,7 +122,7 @@ export const GAME_CONFIG: {
   pointsPerCatch: number;
   factsPerPerson: number;
 } = {
-  playerSpeed: 12,
+  playerSpeed: 6,
   objectFallSpeed: 4,
   spawnInterval: 1200, // Slower spawn for reading facts
   correctFactChance: 0.6, // 60% correct facts, 40% decoys

@@ -162,19 +162,11 @@ export function playSound(name: SoundName): void {
  * Start background music (loops indefinitely)
  */
 export function startMusic(): void {
-  console.log("[startMusic] called");
   if (typeof window === "undefined") return;
 
   const state = getAudioState();
-  console.log("[startMusic] musicBuffer:", state.musicBuffer);
-  if (!state.musicBuffer) {
-    console.log("[startMusic] no buffer, returning");
-    return;
-  }
-  if (state.musicSource) {
-    console.log("[startMusic] already playing, returning");
-    return; // Already playing
-  }
+  if (!state.musicBuffer) return;
+  if (state.musicSource) return; // Already playing
 
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -194,7 +186,6 @@ export function startMusic(): void {
   state.musicGain.connect(ctx.destination);
 
   state.musicSource.start(0);
-  console.log("[startMusic] started successfully");
 }
 
 /**
@@ -218,15 +209,12 @@ export function stopMusic(): void {
  * Returns a promise that resolves to true if music started, false otherwise
  */
 export async function startStarterMusic(): Promise<boolean> {
-  console.log("[startStarterMusic] called");
   if (typeof window === "undefined") return false;
 
   const state = getAudioState();
-  console.log("[startStarterMusic] current source:", state.starterMusicSource, "starting:", state.starterMusicStarting);
 
   // Check if already playing or starting (prevent race condition)
   if (state.starterMusicSource || state.starterMusicStarting) {
-    console.log("[startStarterMusic] already playing or starting, returning");
     return true;
   }
 
@@ -271,7 +259,6 @@ export async function startStarterMusic(): Promise<boolean> {
 
   state.starterMusicSource.start(0);
   state.starterMusicStarting = false; // Release lock
-  console.log("[startStarterMusic] started successfully, source:", state.starterMusicSource);
   return true;
 }
 
@@ -279,17 +266,11 @@ export async function startStarterMusic(): Promise<boolean> {
  * Stop starter page music
  */
 export function stopStarterMusic(): void {
-  console.log("[stopStarterMusic] called");
   const state = getAudioState();
-  console.log("[stopStarterMusic] starterMusicSource:", state.starterMusicSource);
   if (state.starterMusicSource) {
-    console.log("[stopStarterMusic] stopping...");
     state.starterMusicSource.stop();
     state.starterMusicSource.disconnect();
     state.starterMusicSource = null;
-    console.log("[stopStarterMusic] stopped");
-  } else {
-    console.log("[stopStarterMusic] no source to stop");
   }
   if (state.starterMusicGain) {
     state.starterMusicGain.disconnect();

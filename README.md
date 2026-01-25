@@ -76,7 +76,10 @@ npm start
 
 ## Team
 
-MCIT Hackathon 2026
+Iso Deesomlert
+Vincent Huang
+Isaac Lee
+Daniel Seymour
 
 ## License
 

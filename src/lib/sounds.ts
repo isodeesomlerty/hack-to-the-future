@@ -3,43 +3,83 @@
 
 import { SOUNDS, SoundName, MUSIC_PATH, STARTER_MUSIC_PATH } from "./assets";
 
-// Audio context (created on first user interaction)
-let audioContext: AudioContext | null = null;
+// Global audio state interface (stored on window to persist across module instances)
+interface GlobalAudioState {
+  audioContext: AudioContext | null;
+  bufferCache: Map<SoundName, AudioBuffer>;
+  failedSounds: Set<SoundName>;
+  musicBuffer: AudioBuffer | null;
+  musicSource: AudioBufferSourceNode | null;
+  musicGain: GainNode | null;
+  starterMusicBuffer: AudioBuffer | null;
+  starterMusicSource: AudioBufferSourceNode | null;
+  starterMusicGain: GainNode | null;
+  starterMusicStarting: boolean; // Lock to prevent race conditions
+  isMuted: boolean;
+  volume: number;
+}
 
-// Cache for decoded audio buffers (much faster than HTMLAudioElement)
-const bufferCache: Map<SoundName, AudioBuffer> = new Map();
+// Extend window type
+declare global {
+  interface Window {
+    __audioState?: GlobalAudioState;
+  }
+}
 
-// Track which sounds failed to load
-const failedSounds: Set<SoundName> = new Set();
+// Get or create global audio state
+function getAudioState(): GlobalAudioState {
+  if (typeof window === "undefined") {
+    // SSR fallback
+    return {
+      audioContext: null,
+      bufferCache: new Map(),
+      failedSounds: new Set(),
+      musicBuffer: null,
+      musicSource: null,
+      musicGain: null,
+      starterMusicBuffer: null,
+      starterMusicSource: null,
+      starterMusicGain: null,
+      starterMusicStarting: false,
+      isMuted: false,
+      volume: 0.5,
+    };
+  }
 
-// Background music
-let musicBuffer: AudioBuffer | null = null;
-let musicSource: AudioBufferSourceNode | null = null;
-let musicGain: GainNode | null = null;
+  if (!window.__audioState) {
+    window.__audioState = {
+      audioContext: null,
+      bufferCache: new Map(),
+      failedSounds: new Set(),
+      musicBuffer: null,
+      musicSource: null,
+      musicGain: null,
+      starterMusicBuffer: null,
+      starterMusicSource: null,
+      starterMusicGain: null,
+      starterMusicStarting: false,
+      isMuted: false,
+      volume: 0.5,
+    };
+  }
+
+  return window.__audioState;
+}
+
 const musicVolume = 0.3; // Lower than SFX
-
-// Starter page music
-let starterMusicBuffer: AudioBuffer | null = null;
-let starterMusicSource: AudioBufferSourceNode | null = null;
-let starterMusicGain: GainNode | null = null;
 const starterMusicVolume = 0.4;
-
-// Mute state
-let isMuted = false;
-
-// Volume level (0.0 to 1.0)
-let volume = 0.5;
 
 /**
  * Get or create the audio context
  * Must be called after user interaction (browser autoplay policy)
  */
 function getAudioContext(): AudioContext | null {
-  if (audioContext) return audioContext;
+  const state = getAudioState();
+  if (state.audioContext) return state.audioContext;
 
   try {
-    audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    return audioContext;
+    state.audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    return state.audioContext;
   } catch {
     return null;
   }
@@ -52,6 +92,7 @@ function getAudioContext(): AudioContext | null {
 export async function preloadSounds(): Promise<void> {
   if (typeof window === "undefined") return;
 
+  const state = getAudioState();
   const ctx = getAudioContext();
   if (!ctx) return;
 
@@ -62,9 +103,9 @@ export async function preloadSounds(): Promise<void> {
 
       const arrayBuffer = await response.arrayBuffer();
       const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
-      bufferCache.set(name as SoundName, audioBuffer);
+      state.bufferCache.set(name as SoundName, audioBuffer);
     } catch {
-      failedSounds.add(name as SoundName);
+      state.failedSounds.add(name as SoundName);
     }
   });
 
@@ -75,7 +116,7 @@ export async function preloadSounds(): Promise<void> {
     const response = await fetch(MUSIC_PATH);
     if (response.ok) {
       const arrayBuffer = await response.arrayBuffer();
-      musicBuffer = await ctx.decodeAudioData(arrayBuffer);
+      state.musicBuffer = await ctx.decodeAudioData(arrayBuffer);
     }
   } catch {
     // Silently ignore - game works without music
@@ -88,8 +129,10 @@ export async function preloadSounds(): Promise<void> {
  */
 export function playSound(name: SoundName): void {
   if (typeof window === "undefined") return;
-  if (isMuted) return;
-  if (failedSounds.has(name)) return;
+
+  const state = getAudioState();
+  if (state.isMuted) return;
+  if (state.failedSounds.has(name)) return;
 
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -99,7 +142,7 @@ export function playSound(name: SoundName): void {
     ctx.resume();
   }
 
-  const buffer = bufferCache.get(name);
+  const buffer = state.bufferCache.get(name);
   if (!buffer) return;
 
   // Create nodes for this playback
@@ -107,7 +150,7 @@ export function playSound(name: SoundName): void {
   const gainNode = ctx.createGain();
 
   source.buffer = buffer;
-  gainNode.gain.value = volume;
+  gainNode.gain.value = state.volume;
 
   source.connect(gainNode);
   gainNode.connect(ctx.destination);
@@ -119,9 +162,19 @@ export function playSound(name: SoundName): void {
  * Start background music (loops indefinitely)
  */
 export function startMusic(): void {
+  console.log("[startMusic] called");
   if (typeof window === "undefined") return;
-  if (!musicBuffer) return;
-  if (musicSource) return; // Already playing
+
+  const state = getAudioState();
+  console.log("[startMusic] musicBuffer:", state.musicBuffer);
+  if (!state.musicBuffer) {
+    console.log("[startMusic] no buffer, returning");
+    return;
+  }
+  if (state.musicSource) {
+    console.log("[startMusic] already playing, returning");
+    return; // Already playing
+  }
 
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -130,31 +183,33 @@ export function startMusic(): void {
     ctx.resume();
   }
 
-  musicSource = ctx.createBufferSource();
-  musicGain = ctx.createGain();
+  state.musicSource = ctx.createBufferSource();
+  state.musicGain = ctx.createGain();
 
-  musicSource.buffer = musicBuffer;
-  musicSource.loop = true;
-  musicGain.gain.value = musicVolume;
+  state.musicSource.buffer = state.musicBuffer;
+  state.musicSource.loop = true;
+  state.musicGain.gain.value = musicVolume;
 
-  musicSource.connect(musicGain);
-  musicGain.connect(ctx.destination);
+  state.musicSource.connect(state.musicGain);
+  state.musicGain.connect(ctx.destination);
 
-  musicSource.start(0);
+  state.musicSource.start(0);
+  console.log("[startMusic] started successfully");
 }
 
 /**
  * Stop background music
  */
 export function stopMusic(): void {
-  if (musicSource) {
-    musicSource.stop();
-    musicSource.disconnect();
-    musicSource = null;
+  const state = getAudioState();
+  if (state.musicSource) {
+    state.musicSource.stop();
+    state.musicSource.disconnect();
+    state.musicSource = null;
   }
-  if (musicGain) {
-    musicGain.disconnect();
-    musicGain = null;
+  if (state.musicGain) {
+    state.musicGain.disconnect();
+    state.musicGain = null;
   }
 }
 
@@ -163,20 +218,39 @@ export function stopMusic(): void {
  * Returns a promise that resolves to true if music started, false otherwise
  */
 export async function startStarterMusic(): Promise<boolean> {
+  console.log("[startStarterMusic] called");
   if (typeof window === "undefined") return false;
-  if (starterMusicSource) return true; // Already playing
+
+  const state = getAudioState();
+  console.log("[startStarterMusic] current source:", state.starterMusicSource, "starting:", state.starterMusicStarting);
+
+  // Check if already playing or starting (prevent race condition)
+  if (state.starterMusicSource || state.starterMusicStarting) {
+    console.log("[startStarterMusic] already playing or starting, returning");
+    return true;
+  }
+
+  // Set lock
+  state.starterMusicStarting = true;
 
   const ctx = getAudioContext();
-  if (!ctx) return false;
+  if (!ctx) {
+    state.starterMusicStarting = false;
+    return false;
+  }
 
   // Load the starter music if not already loaded
-  if (!starterMusicBuffer) {
+  if (!state.starterMusicBuffer) {
     try {
       const response = await fetch(STARTER_MUSIC_PATH);
-      if (!response.ok) return false;
+      if (!response.ok) {
+        state.starterMusicStarting = false;
+        return false;
+      }
       const arrayBuffer = await response.arrayBuffer();
-      starterMusicBuffer = await ctx.decodeAudioData(arrayBuffer);
+      state.starterMusicBuffer = await ctx.decodeAudioData(arrayBuffer);
     } catch {
+      state.starterMusicStarting = false;
       return false;
     }
   }
@@ -185,17 +259,19 @@ export async function startStarterMusic(): Promise<boolean> {
     await ctx.resume();
   }
 
-  starterMusicSource = ctx.createBufferSource();
-  starterMusicGain = ctx.createGain();
+  state.starterMusicSource = ctx.createBufferSource();
+  state.starterMusicGain = ctx.createGain();
 
-  starterMusicSource.buffer = starterMusicBuffer;
-  starterMusicSource.loop = true;
-  starterMusicGain.gain.value = starterMusicVolume;
+  state.starterMusicSource.buffer = state.starterMusicBuffer;
+  state.starterMusicSource.loop = true;
+  state.starterMusicGain.gain.value = starterMusicVolume;
 
-  starterMusicSource.connect(starterMusicGain);
-  starterMusicGain.connect(ctx.destination);
+  state.starterMusicSource.connect(state.starterMusicGain);
+  state.starterMusicGain.connect(ctx.destination);
 
-  starterMusicSource.start(0);
+  state.starterMusicSource.start(0);
+  state.starterMusicStarting = false; // Release lock
+  console.log("[startStarterMusic] started successfully, source:", state.starterMusicSource);
   return true;
 }
 
@@ -203,14 +279,21 @@ export async function startStarterMusic(): Promise<boolean> {
  * Stop starter page music
  */
 export function stopStarterMusic(): void {
-  if (starterMusicSource) {
-    starterMusicSource.stop();
-    starterMusicSource.disconnect();
-    starterMusicSource = null;
+  console.log("[stopStarterMusic] called");
+  const state = getAudioState();
+  console.log("[stopStarterMusic] starterMusicSource:", state.starterMusicSource);
+  if (state.starterMusicSource) {
+    console.log("[stopStarterMusic] stopping...");
+    state.starterMusicSource.stop();
+    state.starterMusicSource.disconnect();
+    state.starterMusicSource = null;
+    console.log("[stopStarterMusic] stopped");
+  } else {
+    console.log("[stopStarterMusic] no source to stop");
   }
-  if (starterMusicGain) {
-    starterMusicGain.disconnect();
-    starterMusicGain = null;
+  if (state.starterMusicGain) {
+    state.starterMusicGain.disconnect();
+    state.starterMusicGain = null;
   }
 }
 
@@ -218,7 +301,8 @@ export function stopStarterMusic(): void {
  * Set mute state
  */
 export function setMuted(muted: boolean): void {
-  isMuted = muted;
+  const state = getAudioState();
+  state.isMuted = muted;
   if (typeof localStorage !== "undefined") {
     localStorage.setItem("game-sound-muted", muted ? "true" : "false");
   }
@@ -228,32 +312,36 @@ export function setMuted(muted: boolean): void {
  * Get current mute state
  */
 export function getMuted(): boolean {
-  return isMuted;
+  const state = getAudioState();
+  return state.isMuted;
 }
 
 /**
  * Toggle mute state
  */
 export function toggleMute(): boolean {
-  setMuted(!isMuted);
-  return isMuted;
+  const state = getAudioState();
+  setMuted(!state.isMuted);
+  return state.isMuted;
 }
 
 /**
  * Set volume level (0.0 to 1.0)
  */
 export function setVolume(level: number): void {
-  volume = Math.max(0, Math.min(1, level));
+  const state = getAudioState();
+  state.volume = Math.max(0, Math.min(1, level));
 }
 
 /**
  * Initialize sound system - call once on game load
  */
 export function initSounds(): void {
+  const state = getAudioState();
   if (typeof localStorage !== "undefined") {
     const savedMuted = localStorage.getItem("game-sound-muted");
     if (savedMuted === "true") {
-      isMuted = true;
+      state.isMuted = true;
     }
   }
   preloadSounds();

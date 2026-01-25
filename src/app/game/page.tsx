@@ -53,6 +53,12 @@ export default function GamePage() {
   const [gameOver, setGameOver] = useState(false);
   const [paused, setPaused] = useState(false);
 
+  // Easter egg state
+  const [easterEggClicks, setEasterEggClicks] = useState(0);
+  const [showNoYouDont, setShowNoYouDont] = useState(false);
+  const [showEasterEggConfirm, setShowEasterEggConfirm] = useState(false);
+  const wasPlayingBeforeEasterEgg = useRef(false);
+
   // Refs for game loop
   const keysPressed = useRef<Set<string>>(new Set());
   const gameContainerRef = useRef<HTMLDivElement>(null);
@@ -476,6 +482,39 @@ export default function GamePage() {
     setPaused(false);
   };
 
+  // Easter egg handlers
+  const handleEasterEggClick = () => {
+    const newClickCount = easterEggClicks + 1;
+    setEasterEggClicks(newClickCount);
+
+    if (newClickCount === 1) {
+      // First click: show "No you don't" popup
+      setShowNoYouDont(true);
+      setTimeout(() => setShowNoYouDont(false), 1200);
+    } else if (newClickCount === 2) {
+      // Second click: pause game and show confirmation
+      wasPlayingBeforeEasterEgg.current = !paused;
+      setPaused(true);
+      stopMusic();
+      setShowEasterEggConfirm(true);
+    }
+  };
+
+  const handleEasterEggConfirm = (confirmed: boolean) => {
+    setShowEasterEggConfirm(false);
+    if (confirmed) {
+      // Go to easter egg mode (placeholder: landing page)
+      window.location.href = "/";
+    } else {
+      // Resume game
+      if (wasPlayingBeforeEasterEgg.current) {
+        setPaused(false);
+        startMusic();
+      }
+      setEasterEggClicks(0); // Reset clicks so they can try again
+    }
+  };
+
   return (
     <main className="h-screen w-screen flex bg-gray-900 overflow-hidden">
       {/* Game Container - 3/4 width, full height */}
@@ -586,7 +625,7 @@ export default function GamePage() {
           }}
         >
           {/* Title banner */}
-          <div className="text-center mb-4">
+          <div className="relative flex items-center justify-center mb-4">
             <div
               className="inline-block px-6 py-2"
               style={{
@@ -604,6 +643,29 @@ export default function GamePage() {
                 True Scoop
               </h1>
             </div>
+            {/* Easter egg button - small pixel sprite */}
+            <button
+              onClick={handleEasterEggClick}
+              className="absolute right-0 top-1/2 -translate-y-1/2 w-6 h-6 cursor-pointer hover:scale-110 transition-transform pixelated"
+              style={{
+                background: "linear-gradient(135deg, #4a1c7a 0%, #2d1052 100%)",
+                border: "2px solid #7c3aed",
+                boxShadow: "1px 1px 0 #1e1b4b, inset 1px 1px 0 #8b5cf6",
+                imageRendering: "pixelated",
+              }}
+              title=""
+            >
+              <span
+                className="block w-full h-full flex items-center justify-center text-xs"
+                style={{
+                  color: "#c4b5fd",
+                  textShadow: "0 0 4px #a855f7",
+                  fontFamily: "monospace",
+                }}
+              >
+                ?
+              </span>
+            </button>
           </div>
 
           {/* Score display - arcade style */}
@@ -691,6 +753,86 @@ export default function GamePage() {
           </div>
         </div>
       </div>
+
+      {/* Easter egg "No you don't" popup - positioned near the button (top right of sidebar) */}
+      {showNoYouDont && (
+        <div className="fixed top-16 right-8 pointer-events-none z-50">
+          <div
+            className="px-4 py-2 animate-bounce"
+            style={{
+              background: "linear-gradient(180deg, #1a0a0a 0%, #0f0505 100%)",
+              border: "3px solid #dc2626",
+              boxShadow: "3px 3px 0 #450a0a, inset 2px 2px 0 #ef4444, 0 0 20px rgba(220, 38, 38, 0.5)",
+            }}
+          >
+            <p
+              className="text-lg font-bold uppercase tracking-wider"
+              style={{
+                color: "#ef4444",
+                textShadow: "2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 0 10px #dc2626",
+                fontFamily: "monospace",
+              }}
+            >
+              No you don&apos;t
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Easter egg confirmation dialog */}
+      {showEasterEggConfirm && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black/80 z-50">
+          <div
+            className="p-6 flex flex-col items-center gap-4"
+            style={{
+              background: "linear-gradient(180deg, #1a0a0a 0%, #0f0505 100%)",
+              border: "4px solid #dc2626",
+              boxShadow: "inset 3px 3px 0 #ef4444, inset -3px -3px 0 #7f1d1d, 6px 6px 0 #450a0a, 0 0 30px rgba(220, 38, 38, 0.5)",
+            }}
+          >
+            <p
+              className="text-2xl font-bold uppercase tracking-wider"
+              style={{
+                color: "#ef4444",
+                textShadow: "2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 0 15px #dc2626",
+                fontFamily: "monospace",
+              }}
+            >
+              Are you sure?
+            </p>
+            <div className="flex gap-4 mt-2">
+              <button
+                onClick={() => handleEasterEggConfirm(true)}
+                className="px-6 py-2 font-bold uppercase tracking-wider transition-transform hover:scale-105"
+                style={{
+                  background: "linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%)",
+                  border: "3px solid #ef4444",
+                  boxShadow: "2px 2px 0 #1c0505, inset 1px 1px 0 #b91c1c",
+                  color: "#fca5a5",
+                  textShadow: "1px 1px 0 #000",
+                  fontFamily: "monospace",
+                }}
+              >
+                Yes
+              </button>
+              <button
+                onClick={() => handleEasterEggConfirm(false)}
+                className="px-6 py-2 font-bold uppercase tracking-wider transition-transform hover:scale-105"
+                style={{
+                  background: "linear-gradient(180deg, #374151 0%, #1f2937 100%)",
+                  border: "3px solid #6b7280",
+                  boxShadow: "2px 2px 0 #111827, inset 1px 1px 0 #4b5563",
+                  color: "#d1d5db",
+                  textShadow: "1px 1px 0 #000",
+                  fontFamily: "monospace",
+                }}
+              >
+                No
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

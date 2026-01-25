@@ -66,7 +66,7 @@ export const ASSETS = {
   },
 
   background: {
-    src: "/assets/backgrounds/PlayBackground.png",
+    src: "/assets/backgrounds/ArenaRotated.png",
     fallbackColor: "#1f2937", // gray-800
   },
 
@@ -124,8 +124,8 @@ export const GAME_CONFIG: {
   objectFallSpeed: 4,
   spawnInterval: 1200, // Slower spawn for reading facts
   correctFactChance: 0.6, // 60% correct facts, 40% decoys
-  hazardSpawnChance: 0.25, // 10% chance to spawn a hazard instead of regular block
-  bonusSpawnChance: 0.15, // 8% chance to spawn a bonus (slightly rarer than hazard)
+  hazardSpawnChance: 0.05, // very low chance to spawn a hazard instead of regular block
+  bonusSpawnChance: 0.10, // lower chance to spawn a bonus (slightly rarer than hazard)
   initialLives: 3,
   maxLives: 3, // Cap lives at 3
   pointsPerCatch: 10,

@@ -104,6 +104,7 @@ export const SOUNDS = {
 
 // Background music
 export const MUSIC_PATH = "/sounds/background.mp3";
+export const STARTER_MUSIC_PATH = "/sounds/starter-page.mp3";
 
 export type SoundName = keyof typeof SOUNDS;
 

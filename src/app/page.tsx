@@ -1,8 +1,51 @@
-import Link from "next/link";
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ASSETS } from "@/lib/assets";
+import { startStarterMusic, stopStarterMusic } from "@/lib/sounds";
 
 export default function Home() {
+  const router = useRouter();
   const { background, playButton, fallbackColor } = ASSETS.landing;
+  const [musicStarted, setMusicStarted] = useState(false);
+
+  // Try to start music on mount
+  useEffect(() => {
+    const tryStartMusic = async () => {
+      const started = await startStarterMusic();
+      setMusicStarted(started);
+    };
+    tryStartMusic();
+
+    // Cleanup on unmount
+    return () => {
+      stopStarterMusic();
+    };
+  }, []);
+
+  // If autoplay was blocked, start music on first click anywhere
+  useEffect(() => {
+    if (musicStarted) return;
+
+    const handleClick = async () => {
+      const started = await startStarterMusic();
+      if (started) {
+        setMusicStarted(true);
+        document.removeEventListener("click", handleClick);
+      }
+    };
+
+    document.addEventListener("click", handleClick);
+    return () => {
+      document.removeEventListener("click", handleClick);
+    };
+  }, [musicStarted]);
+
+  const handlePlayGame = () => {
+    stopStarterMusic();
+    router.push("/game");
+  };
 
   return (
     <main
@@ -19,17 +62,10 @@ export default function Home() {
         }}
       />
 
-      {/* Play button - responsive positioning */}
-      {/* Uses viewport-relative positioning: 75% from left, 2% from bottom */}
-      <div
-        className="absolute -translate-x-1/2"
-        style={{
-          left: "75%",
-          bottom: "2%",
-        }}
-      >
-        <Link
-          href="/game"
+      {/* Play button - centered horizontally, below True Scoop */}
+      <div className="absolute bottom-0 left-[75%] -translate-x-1/2">
+        <button
+          onClick={handlePlayGame}
           className="group relative inline-block"
         >
           {/* If custom play button sprite exists, use it */}
@@ -54,7 +90,7 @@ export default function Home() {
               />
             </div>
           )}
-        </Link>
+        </button>
       </div>
     </main>
   );

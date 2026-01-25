@@ -1,7 +1,7 @@
 // Sound effects utility for the game
 // Uses Web Audio API for low-latency playback
 
-import { SOUNDS, SoundName, MUSIC_PATH } from "./assets";
+import { SOUNDS, SoundName, MUSIC_PATH, STARTER_MUSIC_PATH } from "./assets";
 
 // Audio context (created on first user interaction)
 let audioContext: AudioContext | null = null;
@@ -17,6 +17,12 @@ let musicBuffer: AudioBuffer | null = null;
 let musicSource: AudioBufferSourceNode | null = null;
 let musicGain: GainNode | null = null;
 const musicVolume = 0.3; // Lower than SFX
+
+// Starter page music
+let starterMusicBuffer: AudioBuffer | null = null;
+let starterMusicSource: AudioBufferSourceNode | null = null;
+let starterMusicGain: GainNode | null = null;
+const starterMusicVolume = 0.4;
 
 // Mute state
 let isMuted = false;
@@ -149,6 +155,62 @@ export function stopMusic(): void {
   if (musicGain) {
     musicGain.disconnect();
     musicGain = null;
+  }
+}
+
+/**
+ * Load and start starter page music (loops indefinitely)
+ * Returns a promise that resolves to true if music started, false otherwise
+ */
+export async function startStarterMusic(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  if (starterMusicSource) return true; // Already playing
+
+  const ctx = getAudioContext();
+  if (!ctx) return false;
+
+  // Load the starter music if not already loaded
+  if (!starterMusicBuffer) {
+    try {
+      const response = await fetch(STARTER_MUSIC_PATH);
+      if (!response.ok) return false;
+      const arrayBuffer = await response.arrayBuffer();
+      starterMusicBuffer = await ctx.decodeAudioData(arrayBuffer);
+    } catch {
+      return false;
+    }
+  }
+
+  if (ctx.state === "suspended") {
+    await ctx.resume();
+  }
+
+  starterMusicSource = ctx.createBufferSource();
+  starterMusicGain = ctx.createGain();
+
+  starterMusicSource.buffer = starterMusicBuffer;
+  starterMusicSource.loop = true;
+  starterMusicGain.gain.value = starterMusicVolume;
+
+  starterMusicSource.connect(starterMusicGain);
+  starterMusicGain.connect(ctx.destination);
+
+  starterMusicSource.start(0);
+  return true;
+}
+
+/**
+ * Stop starter page music
+ */
+export function stopStarterMusic(): void {
+  if (starterMusicSource) {
+    starterMusicSource.stop();
+    starterMusicSource.disconnect();
+    starterMusicSource = null;
+  }
+  if (starterMusicGain) {
+    starterMusicGain.disconnect();
+    starterMusicGain = null;
   }
 }
 

@@ -70,6 +70,13 @@ export const ASSETS = {
     fallbackColor: "#1f2937", // gray-800
   },
 
+  // Landing page assets
+  landing: {
+    background: "/assets/landing/FrontPage.jpeg", // Full-screen background image
+    playButton: "/assets/landing/PlayButton.png", // Custom play button sprite
+    fallbackColor: "#0f172a", // slate-900
+  },
+
   ui: {
     heart: "", // e.g., "/assets/ui/heart.png"
     heartEmpty: "", // e.g., "/assets/ui/heart-empty.png"

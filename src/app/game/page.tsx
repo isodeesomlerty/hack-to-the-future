@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Player, FallingObject, GameBackground, Lives, PersonCard, Explosion, ExplosionVariant } from "@/components/game";
 import { ASSETS, GAME_CONFIG } from "@/lib/assets";
-import { initSounds, playSound, startMusic, stopMusic, stopStarterMusic } from "@/lib/sounds";
+import { initSounds, playSound, startMusic, stopMusic, stopStarterMusic, startEasterEggMusic, stopEasterEggMusic } from "@/lib/sounds";
 import { getRandomPerson, getRandomDecoyFact } from "@/lib/gameData";
 import { Person, Fact, ColoredFact, FallingBlockData, FactColor, FACT_COLORS } from "@/types";
 
@@ -58,6 +58,15 @@ export default function GamePage() {
   const [showNoYouDont, setShowNoYouDont] = useState(false);
   const [showEasterEggConfirm, setShowEasterEggConfirm] = useState(false);
   const wasPlayingBeforeEasterEgg = useRef(false);
+
+  // Easter egg mode state
+  const [easterEggMode, setEasterEggMode] = useState(false);
+  const [easterEggCountdown, setEasterEggCountdown] = useState<number | null>(null);
+  const [easterEggSurvivalTime, setEasterEggSurvivalTime] = useState(0);
+  const [playerY, setPlayerY] = useState(0);
+  const playerYRef = useRef(0);
+  const easterEggStartTime = useRef<number | null>(null);
+  const easterEggModeRef = useRef(false);
 
   // Refs for game loop
   const keysPressed = useRef<Set<string>>(new Set());
@@ -162,9 +171,9 @@ export default function GamePage() {
     return () => resizeObserver.disconnect();
   }, [playerWidth]);
 
-  // Spawn falling blocks with facts and colors (or hazards/bonuses)
+  // Spawn falling blocks with facts and colors (or hazards/bonuses) - normal mode only
   useEffect(() => {
-    if (gameOver || paused || !currentPerson) return;
+    if (gameOver || paused || !currentPerson || easterEggMode || easterEggCountdown !== null) return;
 
     const spawnBlock = () => {
       if (gameWidth.current === 0 || remainingFactsRef.current.length === 0) return;
@@ -239,7 +248,82 @@ export default function GamePage() {
 
     const intervalId = setInterval(spawnBlock, GAME_CONFIG.spawnInterval);
     return () => clearInterval(intervalId);
-  }, [gameOver, paused, currentPerson, blockSpriteWidth, blockSpriteHeight, hazardSpriteWidth, hazardSpriteHeight, bonusSpriteWidth, bonusSpriteHeight]);
+  }, [gameOver, paused, currentPerson, easterEggMode, easterEggCountdown, blockSpriteWidth, blockSpriteHeight, hazardSpriteWidth, hazardSpriteHeight, bonusSpriteWidth, bonusSpriteHeight]);
+
+  // Easter egg mode spawning - peppers from all 4 directions
+  useEffect(() => {
+    if (!easterEggMode || gameOver || paused || easterEggCountdown !== null) return;
+
+    const spawnEasterEggHazard = () => {
+      if (gameWidth.current === 0 || gameHeight.current === 0) return;
+
+      const speed = GAME_CONFIG.objectFallSpeed * 1.5;
+      const newBlocks: FallingBlockData[] = [];
+
+      // Spawn 2-3 peppers at once from different directions
+      const numPeppers = 2 + Math.floor(Math.random() * 2);
+      const usedDirections: number[] = [];
+
+      for (let i = 0; i < numPeppers; i++) {
+        let direction: number;
+        const availableDirections = [0, 1, 2, 3].filter(d => !usedDirections.includes(d));
+        if (availableDirections.length > 0) {
+          direction = availableDirections[Math.floor(Math.random() * availableDirections.length)];
+          usedDirections.push(direction);
+        } else {
+          direction = Math.floor(Math.random() * 4);
+        }
+
+        let x: number, y: number, vx: number, vy: number;
+        const pepperSpeed = speed * (0.8 + Math.random() * 0.4);
+
+        switch (direction) {
+          case 0: // From top
+            x = Math.random() * (gameWidth.current - hazardSpriteWidth);
+            y = -hazardSpriteHeight - Math.random() * 50;
+            vx = 0;
+            vy = pepperSpeed;
+            break;
+          case 1: // From bottom
+            x = Math.random() * (gameWidth.current - hazardSpriteWidth);
+            y = gameHeight.current + Math.random() * 50;
+            vx = 0;
+            vy = -pepperSpeed;
+            break;
+          case 2: // From left
+            x = -hazardSpriteWidth - Math.random() * 50;
+            y = Math.random() * (gameHeight.current - hazardSpriteHeight);
+            vx = pepperSpeed;
+            vy = 0;
+            break;
+          case 3: // From right
+            x = gameWidth.current + Math.random() * 50;
+            y = Math.random() * (gameHeight.current - hazardSpriteHeight);
+            vx = -pepperSpeed;
+            vy = 0;
+            break;
+          default:
+            x = 0; y = 0; vx = 0; vy = pepperSpeed;
+        }
+
+        newBlocks.push({
+          id: nextBlockId.current++,
+          x,
+          y,
+          fact: { id: "hazard", text: "" },
+          color: "red",
+          isHazard: true,
+          velocityX: vx,
+          velocityY: vy,
+        });
+      }
+
+      setBlocks((prev) => [...prev, ...newBlocks]);
+    };
+
+    const intervalId = setInterval(spawnEasterEggHazard, 250);
+    return () => clearInterval(intervalId);
+  }, [easterEggMode, gameOver, paused, easterEggCountdown, hazardSpriteWidth, hazardSpriteHeight]);
 
   // Check collision between player and block hitboxes
   const checkCollision = useCallback(
@@ -300,7 +384,8 @@ export default function GamePage() {
         return;
       }
 
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "a" || e.key === "d") {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "a" || e.key === "d" ||
+          e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "w" || e.key === "s") {
         e.preventDefault();
         keysPressed.current.add(e.key.toLowerCase());
       }
@@ -327,6 +412,7 @@ export default function GamePage() {
     const gameLoop = () => {
       // Calculate new player position directly from ref
       let newPlayerX = playerXRef.current;
+      let newPlayerY = playerYRef.current;
 
       if (keysPressed.current.has("arrowleft") || keysPressed.current.has("a")) {
         newPlayerX -= GAME_CONFIG.playerSpeed;
@@ -335,7 +421,26 @@ export default function GamePage() {
         newPlayerX += GAME_CONFIG.playerSpeed;
       }
 
-      // Clamp to bounds
+      // Vertical movement only in easter egg mode
+      if (easterEggModeRef.current) {
+        if (keysPressed.current.has("arrowup") || keysPressed.current.has("w")) {
+          newPlayerY -= GAME_CONFIG.playerSpeed;
+        }
+        if (keysPressed.current.has("arrowdown") || keysPressed.current.has("s")) {
+          newPlayerY += GAME_CONFIG.playerSpeed;
+        }
+        // Clamp Y to bounds
+        newPlayerY = Math.max(0, Math.min(gameHeight.current - playerHeight, newPlayerY));
+        playerYRef.current = newPlayerY;
+        setPlayerY(newPlayerY);
+
+        // Update survival time
+        if (easterEggStartTime.current !== null) {
+          setEasterEggSurvivalTime((Date.now() - easterEggStartTime.current) / 1000);
+        }
+      }
+
+      // Clamp X to bounds
       newPlayerX = Math.max(0, Math.min(gameWidth.current - playerWidth, newPlayerX));
 
       // Update ref and state together (ref is authoritative for game loop)
@@ -343,7 +448,7 @@ export default function GamePage() {
       setPlayerX(newPlayerX);
 
       // Process blocks using the current player position
-      const playerY = gameHeight.current - playerHeight - 16;
+      const currentPlayerY = easterEggModeRef.current ? newPlayerY : gameHeight.current - playerHeight - 16;
       const currentPlayerX = newPlayerX;
       const prevBlocks = blocksRef.current;
       const remainingBlocks: FallingBlockData[] = [];
@@ -354,20 +459,26 @@ export default function GamePage() {
       let gainedLife = false;
 
       for (const block of prevBlocks) {
-        const newY = block.y + GAME_CONFIG.objectFallSpeed;
+        // Use velocity if present (easter egg mode), otherwise default fall
+        const vx = block.velocityX ?? 0;
+        const vy = block.velocityY ?? GAME_CONFIG.objectFallSpeed;
+        const newX = block.x + vx;
+        const newY = block.y + vy;
 
-        if (newY > gameHeight.current) {
+        // Check if block is out of bounds (any direction)
+        if (newY > gameHeight.current || newY < -100 || newX > gameWidth.current || newX < -100) {
           continue;
         }
 
-        const updatedBlock = { ...block, y: newY };
-        if (checkCollision(updatedBlock, currentPlayerX, playerY)) {
+        const updatedBlock = { ...block, x: newX, y: newY };
+        if (checkCollision(updatedBlock, currentPlayerX, currentPlayerY)) {
           // Hazards cause instant game over with fire explosion
           if (block.isHazard) {
             // Create fire explosion at player position (center of screen effect)
             explosionsToCreate.push({ x: block.x, y: newY, color: "red", variant: "fire" });
             playSound("peppers");
             stopMusic();
+            stopEasterEggMusic();
             setGameOver(true);
             setLives(0);
             continue;
@@ -451,6 +562,7 @@ export default function GamePage() {
           if (newLives <= 0) {
             playSound("gameOver");
             stopMusic();
+            stopEasterEggMusic();
             setGameOver(true);
           }
           return Math.max(0, newLives);
@@ -506,8 +618,8 @@ export default function GamePage() {
   const handleEasterEggConfirm = (confirmed: boolean) => {
     setShowEasterEggConfirm(false);
     if (confirmed) {
-      // Go to easter egg mode (placeholder: landing page)
-      window.location.href = "/";
+      // Start easter egg mode
+      startEasterEggMode();
     } else {
       // Resume game
       if (wasPlayingBeforeEasterEgg.current) {
@@ -516,6 +628,43 @@ export default function GamePage() {
       }
       setEasterEggClicks(0); // Reset clicks so they can try again
     }
+  };
+
+  const startEasterEggMode = () => {
+    // Reset game state for easter egg mode
+    setBlocks([]);
+    setExplosions([]);
+    setScore(0);
+    setLives(1); // Single life in easter egg mode
+    setGameOver(false);
+    setEasterEggSurvivalTime(0);
+    easterEggStartTime.current = null;
+
+    // Center the player
+    const centerX = gameWidth.current / 2 - playerWidth / 2;
+    const centerY = gameHeight.current / 2 - playerHeight / 2;
+    setPlayerX(centerX);
+    setPlayerY(centerY);
+    playerXRef.current = centerX;
+    playerYRef.current = centerY;
+
+    // Start countdown
+    setEasterEggCountdown(3);
+    setPaused(false);
+
+    // Countdown sequence: 3, 2, 1, START!
+    setTimeout(() => setEasterEggCountdown(2), 1000);
+    setTimeout(() => setEasterEggCountdown(1), 2000);
+    setTimeout(() => {
+      setEasterEggCountdown(0); // 0 = "START!"
+    }, 3000);
+    setTimeout(() => {
+      setEasterEggCountdown(null);
+      setEasterEggMode(true);
+      easterEggModeRef.current = true;
+      easterEggStartTime.current = Date.now();
+      startEasterEggMusic();
+    }, 3500);
   };
 
   return (
@@ -549,7 +698,12 @@ export default function GamePage() {
           ))}
 
           {/* Player */}
-          <Player x={playerX} isHit={hitCount > 0} key={`player-${hitCount}`} />
+          <Player
+            x={playerX}
+            y={easterEggMode ? playerY : undefined}
+            isHit={hitCount > 0}
+            key={`player-${hitCount}`}
+          />
 
           {/* Pause Overlay */}
           {paused && !gameOver && (
@@ -577,10 +731,23 @@ export default function GamePage() {
           {gameOver && (
             <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center">
               <h2 className="text-4xl font-bold text-red-500 mb-4">Game Over</h2>
-              <p className="text-white text-xl mb-6">Final Score: {score}</p>
+              {easterEggMode ? (
+                <p className="text-white text-xl mb-6">
+                  You survived: {easterEggSurvivalTime.toFixed(1)}s
+                </p>
+              ) : (
+                <p className="text-white text-xl mb-6">Final Score: {score}</p>
+              )}
               <div className="flex gap-4">
                 <button
-                  onClick={restartGame}
+                  onClick={() => {
+                    if (easterEggMode) {
+                      setEasterEggMode(false);
+                      easterEggModeRef.current = false;
+                      setEasterEggClicks(0);
+                    }
+                    restartGame();
+                  }}
                   className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
                 >
                   Play Again
@@ -591,6 +758,28 @@ export default function GamePage() {
                 >
                   Quit
                 </button>
+              </div>
+            </div>
+          )}
+
+          {/* Easter Egg Countdown Overlay */}
+          {easterEggCountdown !== null && (
+            <div className="absolute inset-0 bg-black/80 flex items-center justify-center">
+              <div
+                className="text-center animate-pulse"
+                style={{ fontFamily: "monospace" }}
+              >
+                <p
+                  className="font-bold uppercase"
+                  style={{
+                    fontSize: easterEggCountdown === 0 ? "6rem" : "10rem",
+                    color: "#ef4444",
+                    textShadow: "4px 4px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 0 40px #dc2626, 0 0 80px #dc2626",
+                    letterSpacing: "0.1em",
+                  }}
+                >
+                  {easterEggCountdown === 0 ? "START!" : easterEggCountdown}
+                </p>
               </div>
             </div>
           )}
@@ -647,116 +836,159 @@ export default function GamePage() {
               </h1>
             </div>
             {/* Easter egg button - small pixel sprite */}
-            <button
-              onClick={handleEasterEggClick}
-              className="absolute right-0 top-1/2 -translate-y-1/2 w-6 h-6 cursor-pointer hover:scale-110 transition-transform pixelated"
-              style={{
-                background: "linear-gradient(135deg, #4a1c7a 0%, #2d1052 100%)",
-                border: "2px solid #7c3aed",
-                boxShadow: "1px 1px 0 #1e1b4b, inset 1px 1px 0 #8b5cf6",
-                imageRendering: "pixelated",
-              }}
-              title=""
-            >
-              <span
-                className="block w-full h-full flex items-center justify-center text-xs"
-                style={{
-                  color: "#c4b5fd",
-                  textShadow: "0 0 4px #a855f7",
-                  fontFamily: "monospace",
-                }}
+            {!easterEggMode && (
+              <button
+                onClick={handleEasterEggClick}
+                className="absolute right-0 top-1/2 -translate-y-1/2 w-6 h-6 cursor-pointer hover:scale-110 transition-transform overflow-hidden"
+                style={{ imageRendering: "pixelated" }}
+                title=""
               >
-                ?
-              </span>
-            </button>
-          </div>
-
-          {/* Score and Lives row - fixed, side by side on small screens */}
-          <div className="flex gap-2 mb-2 sm:mb-3 flex-shrink-0">
-            {/* Score display - arcade style */}
-            <div
-              className="flex-1 p-1 sm:p-2 text-center"
-              style={{
-                background: "#0a0a15",
-                border: "3px solid #f59e0b",
-                boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
-              }}
-            >
-              <p
-                className="text-xs sm:text-sm font-bold text-yellow-400 uppercase tracking-wider mb-1"
-                style={{ textShadow: "1px 1px 0 #000" }}
-              >
-                Score
-              </p>
-              <p
-                className="text-lg sm:text-2xl font-bold text-green-400"
-                style={{
-                  textShadow: "2px 2px 0 #000, 0 0 10px #22c55e",
-                  fontFamily: "monospace",
-                }}
-              >
-                {score.toString().padStart(6, "0")}
-              </p>
-            </div>
-
-            {/* Lives display */}
-            <div
-              className="flex-1 p-1 sm:p-2 text-center"
-              style={{
-                background: "#0a0a15",
-                border: "3px solid #f59e0b",
-                boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
-              }}
-            >
-              <p
-                className="text-xs sm:text-sm font-bold text-yellow-400 uppercase tracking-wider mb-1"
-                style={{ textShadow: "1px 1px 0 #000" }}
-              >
-                Lives
-              </p>
-              <div className="flex justify-center">
-                <Lives current={lives} />
-              </div>
-            </div>
-          </div>
-
-          {/* Current Person and Facts - scrollable middle section */}
-          <div className="flex-1 mb-2 sm:mb-3 overflow-y-auto min-h-0">
-            {currentPerson && (
-              <PersonCard person={currentPerson} remainingFacts={remainingFacts} />
+                <img
+                  src="/assets/easteregg/EasterEgg.png"
+                  alt=""
+                  className="w-full h-full object-cover pixelated"
+                  style={{ imageRendering: "pixelated" }}
+                />
+              </button>
             )}
           </div>
 
-          {/* Instructions panel - fixed at bottom */}
-          <div
-            className="p-2 sm:p-3 flex-shrink-0"
-            style={{
-              background: "#0a0a15",
-              border: "3px solid #f59e0b",
-              boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
-            }}
-          >
-            <p
-              className="text-sm sm:text-base font-bold text-yellow-400 uppercase tracking-wider mb-2 sm:mb-3 text-center"
-              style={{ textShadow: "1px 1px 0 #000" }}
-            >
-              ★ How To Play ★
-            </p>
-            <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm font-bold text-center" style={{ textShadow: "1px 1px 0 #000" }}>
-              <p className="text-gray-300">← → or A/D to move</p>
-              <p className="text-gray-300">ESC to pause</p>
-              <div className="flex justify-center gap-1 my-2 sm:my-3">
-                {[...Array(5)].map((_, i) => (
-                  <div key={i} className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-yellow-500" />
-                ))}
+          {/* Easter Egg Mode Sidebar */}
+          {easterEggMode || easterEggCountdown !== null ? (
+            <div className="flex-1 flex flex-col items-center justify-center">
+              {/* SURVIVE! text */}
+              <h2
+                className="text-4xl font-bold uppercase tracking-wider mb-8 animate-pulse"
+                style={{
+                  color: "#ef4444",
+                  textShadow: "3px 3px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 0 20px #dc2626, 0 0 40px #dc2626",
+                  fontFamily: "monospace",
+                }}
+              >
+                SURVIVE!
+              </h2>
+
+              {/* Timer */}
+              <div
+                className="p-4 text-center"
+                style={{
+                  background: "#0a0505",
+                  border: "4px solid #dc2626",
+                  boxShadow: "inset 3px 3px 0 #7f1d1d, 3px 3px 0 #450a0a, 0 0 20px rgba(220, 38, 38, 0.3)",
+                }}
+              >
+                <p
+                  className="text-5xl font-bold"
+                  style={{
+                    color: "#ef4444",
+                    textShadow: "3px 3px 0 #000, 0 0 15px #dc2626",
+                    fontFamily: "monospace",
+                  }}
+                >
+                  {easterEggSurvivalTime.toFixed(1)}s
+                </p>
               </div>
-              <p className="text-green-400">Perfect: +{Math.floor(GAME_CONFIG.pointsPerCatch * 1.5)} pts</p>
-              <p className="text-yellow-300">Partial: +{GAME_CONFIG.pointsPerCatch} pts</p>
-              <p className="text-red-400">Wrong: -1 life</p>
-              <p className="text-pink-400">Cherry: +1 life</p>
-              <p className="text-orange-400">Pepper: Game over!</p>
+
+              {/* Controls hint */}
+              <div className="mt-8 text-center">
+                <p
+                  className="text-sm font-bold text-gray-400"
+                  style={{ textShadow: "1px 1px 0 #000", fontFamily: "monospace" }}
+                >
+                  WASD or Arrow Keys
+                </p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <>
+              {/* Score and Lives row - fixed, side by side on small screens */}
+              <div className="flex gap-2 mb-2 sm:mb-3 flex-shrink-0">
+                {/* Score display - arcade style */}
+                <div
+                  className="flex-1 p-1 sm:p-2 text-center"
+                  style={{
+                    background: "#0a0a15",
+                    border: "3px solid #f59e0b",
+                    boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
+                  }}
+                >
+                  <p
+                    className="text-xs sm:text-sm font-bold text-yellow-400 uppercase tracking-wider mb-1"
+                    style={{ textShadow: "1px 1px 0 #000" }}
+                  >
+                    Score
+                  </p>
+                  <p
+                    className="text-lg sm:text-2xl font-bold text-green-400"
+                    style={{
+                      textShadow: "2px 2px 0 #000, 0 0 10px #22c55e",
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    {score.toString().padStart(6, "0")}
+                  </p>
+                </div>
+
+                {/* Lives display */}
+                <div
+                  className="flex-1 p-1 sm:p-2 text-center"
+                  style={{
+                    background: "#0a0a15",
+                    border: "3px solid #f59e0b",
+                    boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
+                  }}
+                >
+                  <p
+                    className="text-xs sm:text-sm font-bold text-yellow-400 uppercase tracking-wider mb-1"
+                    style={{ textShadow: "1px 1px 0 #000" }}
+                  >
+                    Lives
+                  </p>
+                  <div className="flex justify-center">
+                    <Lives current={lives} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Current Person and Facts - scrollable middle section */}
+              <div className="flex-1 mb-2 sm:mb-3 overflow-y-auto min-h-0">
+                {currentPerson && (
+                  <PersonCard person={currentPerson} remainingFacts={remainingFacts} />
+                )}
+              </div>
+
+              {/* Instructions panel - fixed at bottom */}
+              <div
+                className="p-2 sm:p-3 flex-shrink-0"
+                style={{
+                  background: "#0a0a15",
+                  border: "3px solid #f59e0b",
+                  boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
+                }}
+              >
+                <p
+                  className="text-sm sm:text-base font-bold text-yellow-400 uppercase tracking-wider mb-2 sm:mb-3 text-center"
+                  style={{ textShadow: "1px 1px 0 #000" }}
+                >
+                  ★ How To Play ★
+                </p>
+                <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm font-bold text-center" style={{ textShadow: "1px 1px 0 #000" }}>
+                  <p className="text-gray-300">← → or A/D to move</p>
+                  <p className="text-gray-300">ESC to pause</p>
+                  <div className="flex justify-center gap-1 my-2 sm:my-3">
+                    {[...Array(5)].map((_, i) => (
+                      <div key={i} className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-yellow-500" />
+                    ))}
+                  </div>
+                  <p className="text-green-400">Perfect: +{Math.floor(GAME_CONFIG.pointsPerCatch * 1.5)} pts</p>
+                  <p className="text-yellow-300">Partial: +{GAME_CONFIG.pointsPerCatch} pts</p>
+                  <p className="text-red-400">Wrong: -1 life</p>
+                  <p className="text-pink-400">Cherry: +1 life</p>
+                  <p className="text-orange-400">Pepper: Game over!</p>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
 

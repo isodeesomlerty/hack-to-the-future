@@ -1,7 +1,7 @@
 // Sound effects utility for the game
 // Uses Web Audio API for low-latency playback
 
-import { SOUNDS, SoundName, MUSIC_PATH, STARTER_MUSIC_PATH } from "./assets";
+import { SOUNDS, SoundName, MUSIC_PATH, STARTER_MUSIC_PATH, EASTER_EGG_MUSIC_PATH } from "./assets";
 
 // Global audio state interface (stored on window to persist across module instances)
 interface GlobalAudioState {
@@ -15,6 +15,9 @@ interface GlobalAudioState {
   starterMusicSource: AudioBufferSourceNode | null;
   starterMusicGain: GainNode | null;
   starterMusicStarting: boolean; // Lock to prevent race conditions
+  easterEggMusicBuffer: AudioBuffer | null;
+  easterEggMusicSource: AudioBufferSourceNode | null;
+  easterEggMusicGain: GainNode | null;
   isMuted: boolean;
   volume: number;
 }
@@ -41,6 +44,9 @@ function getAudioState(): GlobalAudioState {
       starterMusicSource: null,
       starterMusicGain: null,
       starterMusicStarting: false,
+      easterEggMusicBuffer: null,
+      easterEggMusicSource: null,
+      easterEggMusicGain: null,
       isMuted: false,
       volume: 0.5,
     };
@@ -58,6 +64,9 @@ function getAudioState(): GlobalAudioState {
       starterMusicSource: null,
       starterMusicGain: null,
       starterMusicStarting: false,
+      easterEggMusicBuffer: null,
+      easterEggMusicSource: null,
+      easterEggMusicGain: null,
       isMuted: false,
       volume: 0.5,
     };
@@ -67,6 +76,7 @@ function getAudioState(): GlobalAudioState {
 }
 
 const musicVolume = 0.3; // Lower than SFX
+const easterEggMusicVolume = 0.5;
 const starterMusicVolume = 0.4;
 
 /**
@@ -275,6 +285,64 @@ export function stopStarterMusic(): void {
   if (state.starterMusicGain) {
     state.starterMusicGain.disconnect();
     state.starterMusicGain = null;
+  }
+}
+
+/**
+ * Start easter egg music (loops indefinitely)
+ */
+export async function startEasterEggMusic(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+
+  const state = getAudioState();
+  if (state.easterEggMusicSource) return true; // Already playing
+
+  const ctx = getAudioContext();
+  if (!ctx) return false;
+
+  // Load the easter egg music if not already loaded
+  if (!state.easterEggMusicBuffer) {
+    try {
+      const response = await fetch(EASTER_EGG_MUSIC_PATH);
+      if (!response.ok) return false;
+      const arrayBuffer = await response.arrayBuffer();
+      state.easterEggMusicBuffer = await ctx.decodeAudioData(arrayBuffer);
+    } catch {
+      return false;
+    }
+  }
+
+  if (ctx.state === "suspended") {
+    await ctx.resume();
+  }
+
+  state.easterEggMusicSource = ctx.createBufferSource();
+  state.easterEggMusicGain = ctx.createGain();
+
+  state.easterEggMusicSource.buffer = state.easterEggMusicBuffer;
+  state.easterEggMusicSource.loop = true;
+  state.easterEggMusicGain.gain.value = easterEggMusicVolume;
+
+  state.easterEggMusicSource.connect(state.easterEggMusicGain);
+  state.easterEggMusicGain.connect(ctx.destination);
+
+  state.easterEggMusicSource.start(0);
+  return true;
+}
+
+/**
+ * Stop easter egg music
+ */
+export function stopEasterEggMusic(): void {
+  const state = getAudioState();
+  if (state.easterEggMusicSource) {
+    state.easterEggMusicSource.stop();
+    state.easterEggMusicSource.disconnect();
+    state.easterEggMusicSource = null;
+  }
+  if (state.easterEggMusicGain) {
+    state.easterEggMusicGain.disconnect();
+    state.easterEggMusicGain = null;
   }
 }
 

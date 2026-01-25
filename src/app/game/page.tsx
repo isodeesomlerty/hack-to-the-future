@@ -397,10 +397,11 @@ export default function GamePage() {
         return;
       }
 
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "a" || e.key === "d" ||
-          e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "w" || e.key === "s") {
+      const key = e.key.toLowerCase();
+      if (key === "arrowleft" || key === "arrowright" || key === "a" || key === "d" ||
+          key === "arrowup" || key === "arrowdown" || key === "w" || key === "s") {
         e.preventDefault();
-        keysPressed.current.add(e.key.toLowerCase());
+        keysPressed.current.add(key);
       }
     };
 

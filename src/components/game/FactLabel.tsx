@@ -5,9 +5,10 @@ interface FactLabelProps {
   fact: Fact;
   className?: string;
   maxWidth?: number;
+  style?: React.CSSProperties;
 }
 
-export function FactLabel({ fact, className = "", maxWidth }: FactLabelProps) {
+export function FactLabel({ fact, className = "", maxWidth, style }: FactLabelProps) {
   // If fact has a custom sprite, use it
   if (fact.sprite) {
     return (
@@ -25,7 +26,7 @@ export function FactLabel({ fact, className = "", maxWidth }: FactLabelProps) {
   return (
     <span
       className={`text-sm font-medium ${className}`}
-      style={maxWidth ? { maxWidth, display: "inline-block" } : undefined}
+      style={{ ...(maxWidth ? { maxWidth, display: "inline-block" } : {}), ...style }}
     >
       {fact.text}
     </span>

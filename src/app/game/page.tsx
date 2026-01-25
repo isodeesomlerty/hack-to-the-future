@@ -555,34 +555,140 @@ export default function GamePage() {
         </div>
       </GameBackground>
 
-      {/* Right side - info panel */}
-      <div className="w-1/4 h-full flex flex-col items-center justify-evenly p-4 overflow-y-auto">
-        <h1 className="text-2xl font-bold text-white mb-4">True Scoop</h1>
+      {/* Right side - retro arcade info panel */}
+      <div
+        className="w-1/4 h-full flex flex-col items-center p-3 overflow-y-auto relative"
+        style={{
+          background: "linear-gradient(180deg, #8B4513 0%, #654321 50%, #3d2914 100%)",
+        }}
+      >
+        {/* Wood grain texture */}
+        <div
+          className="absolute inset-0 opacity-20 pointer-events-none"
+          style={{
+            backgroundImage: `repeating-linear-gradient(
+              90deg,
+              transparent 0px,
+              transparent 3px,
+              rgba(0,0,0,0.15) 3px,
+              rgba(0,0,0,0.15) 6px
+            )`,
+          }}
+        />
 
-        {/* Score and Lives */}
-        <div className="space-y-2 text-center mb-6 w-full">
-          <div className="text-xl text-white">
-            Score: <span className="font-bold text-green-400">{score}</span>
+        {/* Inner panel with pixel border */}
+        <div
+          className="relative w-full h-full flex flex-col p-3"
+          style={{
+            background: "linear-gradient(180deg, #1a1a2e 0%, #0f0f23 100%)",
+            border: "4px solid #fbbf24",
+            boxShadow: "inset 3px 3px 0 #fcd34d, inset -3px -3px 0 #b45309, 4px 4px 0 #3d2914",
+          }}
+        >
+          {/* Title banner */}
+          <div className="text-center mb-4">
+            <div
+              className="inline-block px-6 py-2"
+              style={{
+                background: "linear-gradient(180deg, #dc2626 0%, #991b1b 100%)",
+                boxShadow: "3px 3px 0 #450a0a, inset 2px 2px 0 #ef4444",
+                border: "2px solid #fbbf24",
+              }}
+            >
+              <h1
+                className="text-xl font-bold text-yellow-300 uppercase tracking-wider"
+                style={{
+                  textShadow: "2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000",
+                }}
+              >
+                True Scoop
+              </h1>
+            </div>
           </div>
-          <div className="text-xl text-white flex items-center justify-center gap-2">
-            Lives: <Lives current={lives} />
+
+          {/* Score display - arcade style */}
+          <div
+            className="mb-3 p-2 text-center"
+            style={{
+              background: "#0a0a15",
+              border: "3px solid #f59e0b",
+              boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
+            }}
+          >
+            <p
+              className="text-sm font-bold text-yellow-400 uppercase tracking-wider mb-1"
+              style={{ textShadow: "1px 1px 0 #000" }}
+            >
+              Score
+            </p>
+            <p
+              className="text-2xl font-bold text-green-400"
+              style={{
+                textShadow: "2px 2px 0 #000, 0 0 10px #22c55e",
+                fontFamily: "monospace",
+              }}
+            >
+              {score.toString().padStart(6, "0")}
+            </p>
           </div>
-        </div>
 
-        {/* Current Person and Facts */}
-        {currentPerson && (
-          <PersonCard person={currentPerson} remainingFacts={remainingFacts} />
-        )}
+          {/* Lives display */}
+          <div
+            className="mb-3 p-2 text-center"
+            style={{
+              background: "#0a0a15",
+              border: "3px solid #f59e0b",
+              boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
+            }}
+          >
+            <p
+              className="text-sm font-bold text-yellow-400 uppercase tracking-wider mb-1"
+              style={{ textShadow: "1px 1px 0 #000" }}
+            >
+              Lives
+            </p>
+            <div className="flex justify-center">
+              <Lives current={lives} />
+            </div>
+          </div>
 
-        {/* Instructions */}
-        <div className="mt-6 space-y-1 text-gray-400 text-sm text-center">
-          <p>Use Arrow Keys or A/D to move</p>
-          <p>Press ESC to pause</p>
-          <p className="mt-2 text-green-400">Perfect match: +{Math.floor(GAME_CONFIG.pointsPerCatch * 1.5)} pts</p>
-          <p className="text-yellow-400">Partial match: +{GAME_CONFIG.pointsPerCatch} pts</p>
-          <p className="text-red-400">Wrong fact: -1 life</p>
-          <p className="mt-2 text-pink-400">🍒 Cherry: +1 life</p>
-          <p className="text-orange-400">🌶️ Pepper: Game over!</p>
+          {/* Current Person and Facts */}
+          <div className="flex-1 mb-3">
+            {currentPerson && (
+              <PersonCard person={currentPerson} remainingFacts={remainingFacts} />
+            )}
+          </div>
+
+          {/* Instructions panel */}
+          <div
+            className="p-3"
+            style={{
+              background: "#0a0a15",
+              border: "3px solid #f59e0b",
+              boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
+            }}
+          >
+            <p
+              className="text-base font-bold text-yellow-400 uppercase tracking-wider mb-3 text-center"
+              style={{ textShadow: "1px 1px 0 #000" }}
+            >
+              ★ How To Play ★
+            </p>
+            <div className="space-y-2 text-sm font-bold text-center" style={{ textShadow: "1px 1px 0 #000" }}>
+              <p className="text-gray-300">← → or A/D to move</p>
+              <p className="text-gray-300">ESC to pause</p>
+              <div className="flex justify-center gap-1 my-3">
+                {[...Array(5)].map((_, i) => (
+                  <div key={i} className="w-2 h-2 bg-yellow-500" />
+                ))}
+              </div>
+              <p className="text-green-400">Perfect: +{Math.floor(GAME_CONFIG.pointsPerCatch * 1.5)} pts</p>
+              <p className="text-yellow-300">Partial: +{GAME_CONFIG.pointsPerCatch} pts</p>
+              <p className="text-red-400">Wrong: -1 life</p>
+              <p className="text-pink-400">Cherry: +1 life</p>
+              <p className="text-orange-400">Pepper: Game over!</p>
+            </div>
+          </div>
         </div>
       </div>
     </main>

@@ -42,6 +42,10 @@ export function Player({ x, isHit = false }: PlayerProps) {
     };
   }, [isHit]);
 
+  // Subtle golden-white glow effect
+  const glowFilter = "drop-shadow(0 0 8px rgba(255, 223, 150, 0.6)) drop-shadow(0 0 16px rgba(255, 200, 100, 0.3))";
+  const flashFilter = "brightness(1.5) saturate(0.5)";
+
   return (
     <div
       className="absolute bottom-4"
@@ -50,7 +54,7 @@ export function Player({ x, isHit = false }: PlayerProps) {
         width,
         height,
         opacity: visible ? 1 : 0.2,
-        filter: isFlashing ? "brightness(1.5) saturate(0.5)" : "none",
+        filter: isFlashing ? flashFilter : glowFilter,
       }}
     >
       <Sprite

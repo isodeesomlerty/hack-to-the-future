@@ -1,90 +1,86 @@
-# Hack to the Future - MCIT Hackathon 2026
+# True Scoop
 
-**Live Site:** https://hack-to-the-future-khaki.vercel.app/
-**Repository:** https://github.com/isodeesomlerty/hack-to-the-future
+A retro arcade-style trivia game that helps classmates learn fun facts about each other in an interactive and engaging way.
+
+## The Problem
+
+Starting a new class or joining a new cohort can be challenging when it comes to getting to know your classmates. Learning facts about the people around you is important for building connections, but traditional introductions can feel awkward or forgettable. **True Scoop** transforms this social challenge into an entertaining game where players naturally absorb information about their peers while having fun.
+
+## How It Works
+
+In True Scoop, you control an ice cream cone at the bottom of the screen. Colorful ice cream scoops fall from above, each displaying a fact about one of your classmates. Your goal is to catch the scoops that contain **true facts** about the currently displayed person while avoiding false decoys.
+
+### Gameplay Features
+
+- **Fact Matching**: Each round features a classmate with 4 unique facts (hometown, school, hobbies, fun facts). Catch the falling scoops that match!
+- **Scoring System**:
+  - **Perfect Match** (+15 pts): Catch a fact with the correct color
+  - **Partial Match** (+10 pts): Catch the right fact but wrong color
+  - **Wrong Catch**: Lose a life for catching decoy facts
+- **Power-ups & Hazards**:
+  - **Cherries**: Catch these for +1 life
+  - **Peppers**: Avoid at all costs - instant game over!
+- **28 Real Classmates**: Features actual MCIT cohort members with real facts
+- **Arcade Aesthetic**: Retro pixel art, sound effects, and visual explosions
+
+### Controls
+
+- **Arrow Keys** or **A/D**: Move left/right
+- **ESC**: Pause game
+
+## Tech Stack
+
+- **Framework**: [Next.js 14](https://nextjs.org/) with App Router
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **Audio**: Web Audio API for low-latency sound effects and background music
+- **Deployment**: Vercel
 
 ## Getting Started
 
-### Setup
-```bash
-git clone https://github.com/isodeesomlerty/hack-to-the-future.git
-cd hack-to-the-future
-npm install
-npm run dev
-```
+### Prerequisites
 
-Visit [http://localhost:3000](http://localhost:3000) to see the application running.
+- Node.js 18+ installed
+- npm or yarn
 
-## Project Structure
+### Installation
 
-```
-src/
-├── app/           # Pages and routing
-├── components/    # Reusable React components
-├── lib/           # Utility functions and helpers
-└── types/         # TypeScript type definitions
-```
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/isodeesomlerty/hack-to-the-future.git
+   cd hack-to-the-future
+   ```
 
-**Note:** Refer to `CLAUDE.md` for detailed conventions and AI assistant context.
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-## Development Workflow
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
 
-### Before Starting Work
-```bash
-git pull  # Get latest changes
-```
+4. Open [http://localhost:3000](http://localhost:3000) in your browser
 
-### Before Pushing Changes
-```bash
-npm run build  # Verify no build errors
-git add .
-git commit -m "Descriptive message"
-git push
-```
-
-The site auto-deploys to Vercel upon push to main. Check deployment status at [Vercel Dashboard](https://vercel.com).
-
-## Creating Features
-
-- **New Page:** Create `src/app/[route-name]/page.tsx`
-- **New Component:** Add to `src/components/`
-- **API Route:** Create `src/app/api/[endpoint]/route.ts`
-- **Environment Variables:** Add to `.env.local` (never commit this file)
-
-## Team Guidelines
-
-### Coordination
-- Claim features/pages in team chat before starting
-- Work on separate routes to minimize conflicts
-- Communicate before modifying shared files (`layout.tsx`, `globals.css`, `lib/`)
-- Pull frequently to stay synchronized
-
-### Critical Rules
-1. **Always run `npm run build` before pushing** - broken builds break deployment
-2. **Never commit `.env.local` or secrets**
-3. **If deployment fails, address immediately**
-
-### Working with AI Assistants
-- Reference `CLAUDE.md` for project context
-- Be specific with requirements
-- Ask AI to explain unfamiliar code
-- Request AI to check for potential issues
-
-## Quick Reference
+### Build for Production
 
 ```bash
-npm run dev    # Start development server
-npm run build  # Build and type-check (run before pushing)
-npm run lint   # Check code quality
+npm run build
+npm start
 ```
 
-## Troubleshooting
+## Video Presentation
 
-| Issue | Solution |
-|-------|----------|
-| "Cannot find module" | Missing import statement |
-| Type errors | Ask AI to fix TypeScript types |
-| Build fails locally | Fix errors before pushing |
-| Merge conflicts | Coordinate with team member |
+[Video link placeholder - to be added]
 
-For additional help, consult team chat with error messages and attempted solutions.
+## Team
+
+Iso Deesomlert
+Vincent Huang
+Isaac Lee
+Daniel Seymour
+
+## License
+
+This project was created for the MCIT Hackathon 2026.

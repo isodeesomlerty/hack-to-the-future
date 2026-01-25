@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Player, FallingObject, GameBackground, Lives, PersonCard, Explosion, ExplosionVariant } from "@/components/game";
 import { ASSETS, GAME_CONFIG } from "@/lib/assets";
-import { initSounds, playSound, startMusic, stopMusic } from "@/lib/sounds";
+import { initSounds, playSound, startMusic, stopMusic, stopStarterMusic } from "@/lib/sounds";
 import { getRandomPerson, getRandomDecoyFact } from "@/lib/gameData";
 import { Person, Fact, ColoredFact, FallingBlockData, FactColor, FACT_COLORS } from "@/types";
 
@@ -101,6 +101,9 @@ export default function GamePage() {
 
   // Initialize first person and sounds
   useEffect(() => {
+    // Stop starter music in case it's still playing
+    stopStarterMusic();
+
     initSounds();
     loadNewPerson();
 

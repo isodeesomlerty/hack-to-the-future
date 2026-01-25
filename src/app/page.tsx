@@ -42,7 +42,8 @@ export default function Home() {
     };
   }, [musicStarted]);
 
-  const handlePlayGame = () => {
+  const handlePlayGame = (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent document click listener from restarting music
     stopStarterMusic();
     router.push("/game");
   };

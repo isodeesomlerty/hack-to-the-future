@@ -560,7 +560,7 @@ export default function GamePage() {
 
       {/* Right side - retro arcade info panel */}
       <div
-        className="w-1/4 h-full flex flex-col items-center p-3 overflow-y-auto relative"
+        className="w-1/4 min-w-[280px] h-full flex flex-col items-center p-2 sm:p-3 relative"
         style={{
           background: "linear-gradient(180deg, #8B4513 0%, #654321 50%, #3d2914 100%)",
         }}
@@ -581,17 +581,17 @@ export default function GamePage() {
 
         {/* Inner panel with pixel border */}
         <div
-          className="relative w-full h-full flex flex-col p-3"
+          className="relative w-full h-full flex flex-col p-2 sm:p-3 overflow-hidden"
           style={{
             background: "linear-gradient(180deg, #1a1a2e 0%, #0f0f23 100%)",
             border: "4px solid #fbbf24",
             boxShadow: "inset 3px 3px 0 #fcd34d, inset -3px -3px 0 #b45309, 4px 4px 0 #3d2914",
           }}
         >
-          {/* Title banner */}
-          <div className="text-center mb-4">
+          {/* Title banner - fixed at top */}
+          <div className="text-center mb-2 sm:mb-3 flex-shrink-0">
             <div
-              className="inline-block px-6 py-2"
+              className="inline-block px-4 sm:px-6 py-1 sm:py-2"
               style={{
                 background: "linear-gradient(180deg, #dc2626 0%, #991b1b 100%)",
                 boxShadow: "3px 3px 0 #450a0a, inset 2px 2px 0 #ef4444",
@@ -599,7 +599,7 @@ export default function GamePage() {
               }}
             >
               <h1
-                className="text-xl font-bold text-yellow-300 uppercase tracking-wider"
+                className="text-lg sm:text-xl font-bold text-yellow-300 uppercase tracking-wider"
                 style={{
                   textShadow: "2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000",
                 }}
@@ -609,62 +609,65 @@ export default function GamePage() {
             </div>
           </div>
 
-          {/* Score display - arcade style */}
-          <div
-            className="mb-3 p-2 text-center"
-            style={{
-              background: "#0a0a15",
-              border: "3px solid #f59e0b",
-              boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
-            }}
-          >
-            <p
-              className="text-sm font-bold text-yellow-400 uppercase tracking-wider mb-1"
-              style={{ textShadow: "1px 1px 0 #000" }}
-            >
-              Score
-            </p>
-            <p
-              className="text-2xl font-bold text-green-400"
+          {/* Score and Lives row - fixed, side by side on small screens */}
+          <div className="flex gap-2 mb-2 sm:mb-3 flex-shrink-0">
+            {/* Score display - arcade style */}
+            <div
+              className="flex-1 p-1 sm:p-2 text-center"
               style={{
-                textShadow: "2px 2px 0 #000, 0 0 10px #22c55e",
-                fontFamily: "monospace",
+                background: "#0a0a15",
+                border: "3px solid #f59e0b",
+                boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
               }}
             >
-              {score.toString().padStart(6, "0")}
-            </p>
-          </div>
+              <p
+                className="text-xs sm:text-sm font-bold text-yellow-400 uppercase tracking-wider mb-1"
+                style={{ textShadow: "1px 1px 0 #000" }}
+              >
+                Score
+              </p>
+              <p
+                className="text-lg sm:text-2xl font-bold text-green-400"
+                style={{
+                  textShadow: "2px 2px 0 #000, 0 0 10px #22c55e",
+                  fontFamily: "monospace",
+                }}
+              >
+                {score.toString().padStart(6, "0")}
+              </p>
+            </div>
 
-          {/* Lives display */}
-          <div
-            className="mb-3 p-2 text-center"
-            style={{
-              background: "#0a0a15",
-              border: "3px solid #f59e0b",
-              boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
-            }}
-          >
-            <p
-              className="text-sm font-bold text-yellow-400 uppercase tracking-wider mb-1"
-              style={{ textShadow: "1px 1px 0 #000" }}
+            {/* Lives display */}
+            <div
+              className="flex-1 p-1 sm:p-2 text-center"
+              style={{
+                background: "#0a0a15",
+                border: "3px solid #f59e0b",
+                boxShadow: "inset 2px 2px 0 #000, 2px 2px 0 #78350f",
+              }}
             >
-              Lives
-            </p>
-            <div className="flex justify-center">
-              <Lives current={lives} />
+              <p
+                className="text-xs sm:text-sm font-bold text-yellow-400 uppercase tracking-wider mb-1"
+                style={{ textShadow: "1px 1px 0 #000" }}
+              >
+                Lives
+              </p>
+              <div className="flex justify-center">
+                <Lives current={lives} />
+              </div>
             </div>
           </div>
 
-          {/* Current Person and Facts */}
-          <div className="flex-1 mb-3">
+          {/* Current Person and Facts - scrollable middle section */}
+          <div className="flex-1 mb-2 sm:mb-3 overflow-y-auto min-h-0">
             {currentPerson && (
               <PersonCard person={currentPerson} remainingFacts={remainingFacts} />
             )}
           </div>
 
-          {/* Instructions panel */}
+          {/* Instructions panel - fixed at bottom */}
           <div
-            className="p-3"
+            className="p-2 sm:p-3 flex-shrink-0"
             style={{
               background: "#0a0a15",
               border: "3px solid #f59e0b",
@@ -672,17 +675,17 @@ export default function GamePage() {
             }}
           >
             <p
-              className="text-base font-bold text-yellow-400 uppercase tracking-wider mb-3 text-center"
+              className="text-sm sm:text-base font-bold text-yellow-400 uppercase tracking-wider mb-2 sm:mb-3 text-center"
               style={{ textShadow: "1px 1px 0 #000" }}
             >
               ★ How To Play ★
             </p>
-            <div className="space-y-2 text-sm font-bold text-center" style={{ textShadow: "1px 1px 0 #000" }}>
+            <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm font-bold text-center" style={{ textShadow: "1px 1px 0 #000" }}>
               <p className="text-gray-300">← → or A/D to move</p>
               <p className="text-gray-300">ESC to pause</p>
-              <div className="flex justify-center gap-1 my-3">
+              <div className="flex justify-center gap-1 my-2 sm:my-3">
                 {[...Array(5)].map((_, i) => (
-                  <div key={i} className="w-2 h-2 bg-yellow-500" />
+                  <div key={i} className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-yellow-500" />
                 ))}
               </div>
               <p className="text-green-400">Perfect: +{Math.floor(GAME_CONFIG.pointsPerCatch * 1.5)} pts</p>

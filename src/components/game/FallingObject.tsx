@@ -1,4 +1,4 @@
-import { Fact, FactColor } from "@/types";
+import { Fact, FactColor, FACT_COLOR_VALUES } from "@/types";
 import { ASSETS } from "@/lib/assets";
 import { Sprite } from "./Sprite";
 
@@ -11,10 +11,16 @@ interface FallingObjectProps {
   isBonus?: boolean;
 }
 
+// Generate glow filter for a given color
+function getGlowFilter(hexColor: string, intensity: number = 0.6): string {
+  return `drop-shadow(0 0 8px ${hexColor}${Math.round(intensity * 255).toString(16).padStart(2, '0')}) drop-shadow(0 0 16px ${hexColor}${Math.round(intensity * 0.5 * 255).toString(16).padStart(2, '0')})`;
+}
+
 export function FallingObject({ x, y, fact, color, isHazard, isBonus }: FallingObjectProps) {
   // Use hazard assets if this is a hazard object
   if (isHazard) {
     const { src, width, height, fallbackColor } = ASSETS.hazard;
+    const glowFilter = getGlowFilter("#ef4444", 0.7); // Red glow
     return (
       <div
         className="absolute"
@@ -23,18 +29,9 @@ export function FallingObject({ x, y, fact, color, isHazard, isBonus }: FallingO
           top: y,
           width,
           height,
+          filter: glowFilter,
         }}
       >
-        {/* Subtle red glow effect behind the sprite */}
-        <div
-          className="absolute inset-0 animate-pulse"
-          style={{
-            background: "radial-gradient(circle, rgba(239, 68, 68, 0.5) 0%, rgba(239, 68, 68, 0.15) 50%, transparent 70%)",
-            filter: "blur(4px)",
-            transform: "scale(1.3)",
-          }}
-        />
-        {/* Hazard sprite - no speech bubble */}
         <Sprite
           src={src}
           width={width}
@@ -49,6 +46,7 @@ export function FallingObject({ x, y, fact, color, isHazard, isBonus }: FallingO
   // Use bonus assets if this is a bonus object
   if (isBonus) {
     const { src, width, height, fallbackColor } = ASSETS.bonus;
+    const glowFilter = getGlowFilter("#22c55e", 0.7); // Green glow
     return (
       <div
         className="absolute"
@@ -57,18 +55,9 @@ export function FallingObject({ x, y, fact, color, isHazard, isBonus }: FallingO
           top: y,
           width,
           height,
+          filter: glowFilter,
         }}
       >
-        {/* Subtle green glow effect behind the sprite */}
-        <div
-          className="absolute inset-0 animate-pulse"
-          style={{
-            background: "radial-gradient(circle, rgba(34, 197, 94, 0.4) 0%, rgba(34, 197, 94, 0.1) 50%, transparent 70%)",
-            filter: "blur(4px)",
-            transform: "scale(1.3)",
-          }}
-        />
-        {/* Bonus sprite - no speech bubble */}
         <Sprite
           src={src}
           width={width}
@@ -83,6 +72,9 @@ export function FallingObject({ x, y, fact, color, isHazard, isBonus }: FallingO
   const { blocks, width, height, fallbackColor } = ASSETS.objects;
   // Get the sprite for this color
   const spriteSrc = blocks[color];
+  // Get matching glow color
+  const glowColor = FACT_COLOR_VALUES[color];
+  const glowFilter = getGlowFilter(glowColor, 0.6);
 
   return (
     <div
@@ -92,6 +84,7 @@ export function FallingObject({ x, y, fact, color, isHazard, isBonus }: FallingO
         top: y,
         width,
         height,
+        filter: glowFilter,
       }}
     >
       {/* Speech bubble floating above the sprite */}

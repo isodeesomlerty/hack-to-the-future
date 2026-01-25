@@ -54,7 +54,7 @@ export function Explosion({ x, y, color, variant = "simple", onComplete }: Explo
   const isHealth = variant === "health";
   const isFire = variant === "fire";
   const particleCount = isFire ? 80 : isHealth ? 16 : isConfetti ? 24 : 8;
-  const duration = isFire ? 1500 : isHealth ? 400 : isConfetti ? 800 : 400;
+  const duration = isFire ? 1500 : isHealth ? 150 : isConfetti ? 800 : 400;
 
   // Initialize particles on mount
   useEffect(() => {

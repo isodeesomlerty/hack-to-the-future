@@ -2,26 +2,40 @@
 
 A retro arcade-style trivia game that helps classmates learn fun facts about each other in an interactive and engaging way.
 
+![True Scoop Gameplay](public/assets/screenshots/gameplay1.png)
+![True Scoop Gameplay](public/assets/screenshots/gameplay2.png)
+
 ## The Problem
 
-Starting a new class or joining a new cohort can be challenging when it comes to getting to know your classmates. Learning facts about the people around you is important for building connections, but traditional introductions can feel awkward or forgettable. **True Scoop** transforms this social challenge into an entertaining game where players naturally absorb information about their peers while having fun.
+The MCIT course directory is amazingly detailed, but there's so much information that nobody can absorb it all at once. Starting a new cohort means dozens of new faces and hundreds of facts to remember. Traditional introductions can feel awkward or forgettable. We wanted to make a game that was fun *and* helped you get to know your classmates.
 
-## How It Works
+## Inspiration
 
-In True Scoop, you control an ice cream cone at the bottom of the screen. Colorful ice cream scoops fall from above, each displaying a fact about one of your classmates. Your goal is to catch the scoops that contain **true facts** about the currently displayed person while avoiding false decoys.
+Our inspiration came from two places: **classic retro arcade games** (Space Invaders, Pac-Man) and a fictional mascot we created — **Root, the ENIAC Mouser**.
 
-### Gameplay Features
+Root is the great-great-grandkitten of the cat that supposedly chased mice out of the original ENIAC machine right here at Penn. He loves clean code and warm servers, and he's noticed the cohort needs help debugging their social lives.
 
-- **Fact Matching**: Each round features a classmate with 4 unique facts (hometown, school, hobbies, fun facts). Catch the falling scoops that match!
-- **Scoring System**:
-  - **Perfect Match** (+15 pts): Catch a fact with the correct color
-  - **Partial Match** (+10 pts): Catch the right fact but wrong color
-  - **Wrong Catch**: Lose a life for catching decoy facts
-- **Power-ups & Hazards**:
-  - **Cherries**: Catch these for +1 life
-  - **Peppers**: Avoid at all costs - instant game over!
+## What It Does
+
+Similar to the classic iOS game *Scoops*, players control a character at the bottom of the screen, moving side-to-side to catch falling ice cream scoops. Each scoop contains a fact about a classmate (whose pixel-art sprite appears on screen). Catch the true facts to build your cone and score points; catch false ones and you lose a life.
+
+### Game Mechanics
+
+- 🍦 **Ice Cream Scoop** — correct facts about your classmates
+- 🍒 **Cherry** — restores health
+- 🌶️ **Pepper** — instant game over
+
+### Scoring System
+
+- **Perfect Match** (+15 pts): Catch a fact with the correct color
+- **Partial Match** (+10 pts): Catch the right fact but wrong color
+- **Wrong Catch**: Lose a life for catching decoy facts
+
+### Features
+
 - **28 Real Classmates**: Features actual MCIT cohort members with real facts
 - **Arcade Aesthetic**: Retro pixel art, sound effects, and visual explosions
+- **Original Soundtrack**: Background music for the landing page and gameplay
 
 ### Controls
 
@@ -76,11 +90,11 @@ npm start
 
 ## Team
 
-Iso Deesomlert
-Vincent Huang
-Isaac Lee
-Daniel Seymour
+* Iso Deesomlert
+* Vincent Huang
+* Isaac Lee
+* Daniel Seymour
 
-## License
+---
 
-This project was created for the MCIT Hackathon 2026.
+Built with ❤️ at MCIT Hackathon 2026

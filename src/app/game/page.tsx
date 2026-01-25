@@ -127,6 +127,19 @@ export default function GamePage() {
     };
   }, []);
 
+  // Clear blocks when tab becomes visible again (prevents pile-up from background spawning)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && !gameOver) {
+        // Clear any blocks that piled up while tab was hidden
+        setBlocks([]);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [gameOver]);
+
   // Load a new person with their facts (colors assigned)
   const loadNewPerson = useCallback((excludeId?: string) => {
     const person = getRandomPerson(excludeId);
@@ -474,8 +487,8 @@ export default function GamePage() {
         if (checkCollision(updatedBlock, currentPlayerX, currentPlayerY)) {
           // Hazards cause instant game over with fire explosion
           if (block.isHazard) {
-            // Create fire explosion at player position (center of screen effect)
-            explosionsToCreate.push({ x: block.x, y: newY, color: "red", variant: "fire" });
+            // Create fire explosion at player position
+            explosionsToCreate.push({ x: currentPlayerX, y: currentPlayerY, color: "red", variant: "fire" });
             playSound("peppers");
             stopMusic();
             stopEasterEggMusic();
@@ -560,6 +573,8 @@ export default function GamePage() {
         setLives((prev) => {
           const newLives = prev - 1;
           if (newLives <= 0) {
+            // Create explosion at player position on final death
+            createExplosion(currentPlayerX, currentPlayerY, "red", "fire");
             playSound("gameOver");
             stopMusic();
             stopEasterEggMusic();
@@ -697,32 +712,73 @@ export default function GamePage() {
             />
           ))}
 
-          {/* Player */}
-          <Player
-            x={playerX}
-            y={easterEggMode ? playerY : undefined}
-            isHit={hitCount > 0}
-            key={`player-${hitCount}`}
-          />
+          {/* Player - hidden on game over (explosion takes its place) */}
+          {!gameOver && (
+            <Player
+              x={playerX}
+              y={easterEggMode || easterEggCountdown !== null ? playerY : undefined}
+              isHit={hitCount > 0}
+              key={`player-${hitCount}`}
+            />
+          )}
 
           {/* Pause Overlay */}
           {paused && !gameOver && (
-            <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center">
-              <h2 className="text-4xl font-bold text-yellow-400 mb-4">Paused</h2>
-              <p className="text-gray-300 mb-6">Press ESC to resume</p>
-              <div className="flex gap-4">
-                <button
-                  onClick={resumeGame}
-                  className="px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+            <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-50">
+              <div
+                className="p-6 flex flex-col items-center gap-4"
+                style={{
+                  background: "linear-gradient(180deg, #1a1a2e 0%, #0f0f23 100%)",
+                  border: "4px solid #fbbf24",
+                  boxShadow: "inset 3px 3px 0 #fcd34d, inset -3px -3px 0 #b45309, 6px 6px 0 #78350f, 0 0 30px rgba(251, 191, 36, 0.3)",
+                }}
+              >
+                <p
+                  className="text-3xl font-bold uppercase tracking-wider"
+                  style={{
+                    color: "#fbbf24",
+                    textShadow: "2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 0 15px #f59e0b",
+                    fontFamily: "monospace",
+                  }}
                 >
-                  Continue
-                </button>
-                <button
-                  onClick={quitGame}
-                  className="px-6 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+                  Paused
+                </p>
+                <p
+                  className="text-sm font-bold text-gray-400"
+                  style={{ textShadow: "1px 1px 0 #000", fontFamily: "monospace" }}
                 >
-                  Quit
-                </button>
+                  Press ESC to resume
+                </p>
+                <div className="flex gap-4 mt-2">
+                  <button
+                    onClick={resumeGame}
+                    className="px-6 py-2 font-bold uppercase tracking-wider transition-transform hover:scale-105"
+                    style={{
+                      background: "linear-gradient(180deg, #166534 0%, #14532d 100%)",
+                      border: "3px solid #22c55e",
+                      boxShadow: "2px 2px 0 #052e16, inset 1px 1px 0 #4ade80",
+                      color: "#bbf7d0",
+                      textShadow: "1px 1px 0 #000",
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    Continue
+                  </button>
+                  <button
+                    onClick={quitGame}
+                    className="px-6 py-2 font-bold uppercase tracking-wider transition-transform hover:scale-105"
+                    style={{
+                      background: "linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%)",
+                      border: "3px solid #ef4444",
+                      boxShadow: "2px 2px 0 #1c0505, inset 1px 1px 0 #b91c1c",
+                      color: "#fca5a5",
+                      textShadow: "1px 1px 0 #000",
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    Quit
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -783,6 +839,61 @@ export default function GamePage() {
               </div>
             </div>
           )}
+
+          {/* Easter egg confirmation dialog - centered in game arena */}
+          {showEasterEggConfirm && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/80 z-50">
+              <div
+                className="p-6 flex flex-col items-center gap-4"
+                style={{
+                  background: "linear-gradient(180deg, #1a0a0a 0%, #0f0505 100%)",
+                  border: "4px solid #dc2626",
+                  boxShadow: "inset 3px 3px 0 #ef4444, inset -3px -3px 0 #7f1d1d, 6px 6px 0 #450a0a, 0 0 30px rgba(220, 38, 38, 0.5)",
+                }}
+              >
+                <p
+                  className="text-2xl font-bold uppercase tracking-wider"
+                  style={{
+                    color: "#ef4444",
+                    textShadow: "2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 0 15px #dc2626",
+                    fontFamily: "monospace",
+                  }}
+                >
+                  Are you sure?
+                </p>
+                <div className="flex gap-4 mt-2">
+                  <button
+                    onClick={() => handleEasterEggConfirm(true)}
+                    className="px-6 py-2 font-bold uppercase tracking-wider transition-transform hover:scale-105"
+                    style={{
+                      background: "linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%)",
+                      border: "3px solid #ef4444",
+                      boxShadow: "2px 2px 0 #1c0505, inset 1px 1px 0 #b91c1c",
+                      color: "#fca5a5",
+                      textShadow: "1px 1px 0 #000",
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    Yes
+                  </button>
+                  <button
+                    onClick={() => handleEasterEggConfirm(false)}
+                    className="px-6 py-2 font-bold uppercase tracking-wider transition-transform hover:scale-105"
+                    style={{
+                      background: "linear-gradient(180deg, #374151 0%, #1f2937 100%)",
+                      border: "3px solid #6b7280",
+                      boxShadow: "2px 2px 0 #111827, inset 1px 1px 0 #4b5563",
+                      color: "#d1d5db",
+                      textShadow: "1px 1px 0 #000",
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    No
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </GameBackground>
 
@@ -836,7 +947,7 @@ export default function GamePage() {
               </h1>
             </div>
             {/* Easter egg button - small pixel sprite */}
-            {!easterEggMode && (
+            {!easterEggMode && !gameOver && (
               <button
                 onClick={handleEasterEggClick}
                 className="absolute right-0 top-1/2 -translate-y-1/2 w-6 h-6 cursor-pointer hover:scale-110 transition-transform overflow-hidden"
@@ -1017,60 +1128,6 @@ export default function GamePage() {
         </div>
       )}
 
-      {/* Easter egg confirmation dialog */}
-      {showEasterEggConfirm && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/80 z-50">
-          <div
-            className="p-6 flex flex-col items-center gap-4"
-            style={{
-              background: "linear-gradient(180deg, #1a0a0a 0%, #0f0505 100%)",
-              border: "4px solid #dc2626",
-              boxShadow: "inset 3px 3px 0 #ef4444, inset -3px -3px 0 #7f1d1d, 6px 6px 0 #450a0a, 0 0 30px rgba(220, 38, 38, 0.5)",
-            }}
-          >
-            <p
-              className="text-2xl font-bold uppercase tracking-wider"
-              style={{
-                color: "#ef4444",
-                textShadow: "2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 0 15px #dc2626",
-                fontFamily: "monospace",
-              }}
-            >
-              Are you sure?
-            </p>
-            <div className="flex gap-4 mt-2">
-              <button
-                onClick={() => handleEasterEggConfirm(true)}
-                className="px-6 py-2 font-bold uppercase tracking-wider transition-transform hover:scale-105"
-                style={{
-                  background: "linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%)",
-                  border: "3px solid #ef4444",
-                  boxShadow: "2px 2px 0 #1c0505, inset 1px 1px 0 #b91c1c",
-                  color: "#fca5a5",
-                  textShadow: "1px 1px 0 #000",
-                  fontFamily: "monospace",
-                }}
-              >
-                Yes
-              </button>
-              <button
-                onClick={() => handleEasterEggConfirm(false)}
-                className="px-6 py-2 font-bold uppercase tracking-wider transition-transform hover:scale-105"
-                style={{
-                  background: "linear-gradient(180deg, #374151 0%, #1f2937 100%)",
-                  border: "3px solid #6b7280",
-                  boxShadow: "2px 2px 0 #111827, inset 1px 1px 0 #4b5563",
-                  color: "#d1d5db",
-                  textShadow: "1px 1px 0 #000",
-                  fontFamily: "monospace",
-                }}
-              >
-                No
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

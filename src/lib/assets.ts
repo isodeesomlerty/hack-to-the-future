@@ -122,7 +122,7 @@ export const GAME_CONFIG: {
   pointsPerCatch: number;
   factsPerPerson: number;
 } = {
-  playerSpeed: 7,
+  playerSpeed: 6,
   objectFallSpeed: 4,
   spawnInterval: 1200, // Slower spawn for reading facts
   correctFactChance: 0.6, // 60% correct facts, 40% decoys

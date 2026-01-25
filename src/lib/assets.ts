@@ -4,15 +4,15 @@
 export const ASSETS = {
   player: {
     idle: "/assets/player/PlayerCone.png", // e.g., "/assets/player/idle.png"
-    width: 80,
-    height: 80,
+    width: 85,
+    height: 85,
     fallbackColor: "#3b82f6", // blue-500
     // Hitbox: wraps around the full sprite
     hitbox: {
       offsetX: 0,
       offsetY: 0,
-      width: 80,
-      height: 80,
+      width: 85,
+      height: 85,
     },
   },
 
@@ -66,7 +66,7 @@ export const ASSETS = {
   },
 
   background: {
-    src: "", // e.g., "/assets/background.png"
+    src: "/assets/backgrounds/PlayBackground.png",
     fallbackColor: "#1f2937", // gray-800
   },
 

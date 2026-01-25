@@ -42,6 +42,8 @@ Similar to the classic iOS game *Scoops*, players control a character at the bot
 - **Arrow Keys** or **A/D**: Move left/right
 - **ESC**: Pause game
 
+> 🐱 *Psst... Root hid something for the curious. Keep your eyes on the edges.*
+
 ## Tech Stack
 
 - **Framework**: [Next.js 14](https://nextjs.org/) with App Router
